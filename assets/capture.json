@@ -1,0 +1,1 @@
+{"fetchedAt":"2026-12-23T16:46:53-03:00","url":"https://api.open-meteo.com/v1/forecast?latitude=-23.588&longitude=-46.658&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,uv_index,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&timezone=America/Sao_Paulo&forecast_days=8"}

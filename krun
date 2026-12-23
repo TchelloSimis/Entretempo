@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+base="${ENTRE_KT:-$HOME/.cache/entretempo/kotlin-2.1.21}"
+J="${JAVA_HOME:-$HOME/.local/opt/jdk-17}"
+jar="$1"; shift; exec "$J/bin/java" -cp "$jar:$base/kotlin-stdlib.jar:${EXTRA_CP:-}" "$@"

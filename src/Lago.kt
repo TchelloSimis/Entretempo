@@ -1,0 +1,1084 @@
+package com.tchellosimis.entretempo
+
+import android.animation.*
+import android.app.*
+import android.content.*
+import android.content.res.*
+import android.graphics.*
+import android.graphics.drawable.*
+import android.os.*
+import android.util.AtomicFile
+import android.util.TypedValue
+import android.view.*
+import android.widget.*
+import java.io.File
+import java.time.*
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.Executors
+import kotlin.math.*
+import org.json.JSONObject
+
+const val MATCH = -1
+const val WRAP = -2
+
+class Lago : Activity() {
+    val lake = Lake()
+    val cast = Cast(java.security.SecureRandom().nextInt())
+    var elapsed = 0.0
+    private val settings by lazy { getSharedPreferences("margem", MODE_PRIVATE) }
+    private val keys = listOf("theme", "hue", "unit", "pause", "season")
+    private val choices =
+        listOf(
+            listOf("Sistema", "Claro", "Escuro"),
+            listOf("Android", "Sol", "Ipê", "Céu", "Prata"),
+            listOf("Celsius", "Fahrenheit"),
+            listOf("Sistema", "Pausado"),
+            listOf("Automática", "Verão", "Outono", "Inverno", "Primavera"),
+        )
+
+    fun pref(index: Int) = settings.getInt(keys[index], 0).coerceIn(choices[index].indices)
+
+    fun still() = pref(3) == 1 || !ValueAnimator.areAnimatorsEnabled()
+
+    private fun palette() =
+        Paints(
+            this,
+            pref(0) == 2 || (pref(0) == 0 && resources.configuration.isNightModeActive),
+            pref(1),
+        )
+
+    lateinit var colors: Paints
+    var ink = rgb(0x102134)
+    private val displayFace by lazy { Typeface.createFromAsset(assets, "Tiny5.ttf") }
+    private val readingFace by lazy { Typeface.createFromAsset(assets, "Galmuri7.ttf") }
+
+    fun axisFace(selected: Boolean) = if (selected) displayFace else readingFace
+
+    // Both fonts use an eight-cell em. Quantize after Android applies its font scale.
+    // At low densities don't let rounding reduce the size of the smallest captions.
+    fun gridSize(em: Float): Float {
+        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, em, resources.displayMetrics)
+        val cells = px / 8f
+        return max(1, if (cells < 3f) ceil(cells).toInt() else cells.roundToInt()) * 8f
+    }
+
+    fun dp(n: Int) = (n * resources.displayMetrics.density).roundToInt()
+
+    fun sp(n: Int) =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, n.toFloat(), resources.displayMetrics)
+
+    private val wide
+        get() = resources.configuration.screenWidthDp >= 840
+
+    private val compact
+        get() = resources.configuration.screenWidthDp / resources.configuration.fontScale < 335
+
+    private val pad
+        get() = dp(if (resources.configuration.screenWidthDp < 360) 16 else 22)
+
+    private val pool = Executors.newSingleThreadExecutor()
+    private val handler = Handler(Looper.getMainLooper())
+    private val cache by lazy { AtomicFile(File(filesDir, "forecast")) }
+    private lateinit var forecast: Forecast
+    val days
+        get() = forecast.days
+
+    private var index = 0
+    val day
+        get() = days[index]
+
+    var hour = 0
+    var mode = 0
+    var here = true
+    var position = 0.0
+    var dragging = false
+    var active = false
+    var sheet: Dialog? = null
+    private var panel = ""
+    private var journey: ValueAnimator? = null
+    private var fetching = false
+    private var offline = true
+    private var retry = 0L
+    private var date = clock().toLocalDate()
+    val uvStart
+        get() = min(5, days.minOf { it.guard.firstOrNull()?.first ?: 5 })
+
+    val uvEnd
+        get() = max(19, days.maxOf { it.guard.lastOrNull()?.last ?: 19 })
+
+    private fun value(t: Double) = (if (pref(2) == 0) t else t * 1.8 + 32).roundToInt()
+
+    private fun deg(t: Double?) = if (t == null) "—" else "${value(t)}°"
+
+    private fun stamp() =
+        forecast.received.atZone(SP).let {
+            it.format(
+                DateTimeFormatter.ofPattern(
+                    if (it.toLocalDate() == date) "HH:mm" else "dd/MM · HH:mm",
+                    BR,
+                )
+            )
+        }
+
+    private fun real() = forecast.today(date)
+
+    private fun load(): Forecast {
+        val seed = assets.open("seed.json").bufferedReader().use { it.readText() }
+        val at =
+            Instant.parse(
+                JSONObject(assets.open("capture.json").bufferedReader().use { it.readText() })
+                    .getString("fetchedAt")
+            )
+        return runCatching {
+                val text = cache.readFully().toString(Charsets.UTF_8)
+                val t = Instant.parse(text.substringBefore('\n'))
+                require(t.isAfter(at) && !t.isAfter(Instant.now().plusSeconds(60)))
+                Weather.parse(text.substringAfter('\n'), t)
+            }
+            .getOrElse { Weather.parse(seed, at) }
+    }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        window.setDecorFitsSystemWindows(false)
+        window.isNavigationBarContrastEnforced = false
+        forecast = load()
+        date = clock().toLocalDate()
+        mode = state?.getInt("mode")?.coerceIn(0, 2) ?: 0
+        val saved = days.indexOfFirst { it.dateText == state?.getString("day") }
+        here = (saved < 0 || state?.getBoolean("now") != false) && real() >= 0
+        index = if (!here && saved >= 0) saved else max(0, real())
+        hour = if (!here && saved >= 0) state!!.getInt("hour").coerceIn(0, 23) else clock().hour
+        position = hour.toDouble()
+        layout(state?.getInt("scroll") ?: 0)
+        state
+            ?.getString("panel")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { open(it, state.getInt("panelScroll")) }
+        refresh()
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("day", day.dateText)
+        out.putInt("hour", hour)
+        out.putBoolean("now", here)
+        out.putInt("mode", mode)
+        out.putInt("scroll", scroll.scrollY)
+        out.putString("panel", panel)
+        out.putInt("panelScroll", panelScroll?.scrollY ?: 0)
+    }
+
+    private fun refresh() {
+        if (fetching) return
+        fetching = true
+        retry = SystemClock.elapsedRealtime()
+        status()
+        pool.execute {
+            val fresh =
+                runCatching {
+                        val raw = Weather.download()
+                        val now = clock()
+                        val f = Weather.parse(raw, now.toInstant())
+                        require(f.today(now.toLocalDate()) == 0)
+                        runCatching {
+                            val stream = cache.startWrite()
+                            try {
+                                stream.write((f.received.toString() + "\n" + raw).toByteArray())
+                                cache.finishWrite(stream)
+                            } catch (e: Exception) {
+                                cache.failWrite(stream)
+                                throw e
+                            }
+                        }
+                        f
+                    }
+                    .getOrNull()
+            handler.post {
+                if (!isDestroyed && !isFinishing) {
+                    fetching = false
+                    offline = fresh == null
+                    if (fresh != null) {
+                        val prior = day.date
+                        val now = clock()
+                        date = now.toLocalDate()
+                        forecast = fresh
+                        val i = days.indexOfFirst { it.date == prior }
+                        if (here || i < 0) {
+                            index = max(0, real())
+                            here = real() >= 0
+                            hour = now.hour
+                        } else index = i
+                        if (!dragging) seek(hour.toDouble(), true)
+                        read(true)
+                        week()
+                        if (panel.isNotEmpty() && panel != "settings")
+                            open(panel, panelScroll?.scrollY ?: 0)
+                    }
+                    status()
+                }
+            }
+        }
+    }
+
+    private val tick =
+        object : Runnable {
+            override fun run() {
+                if (!active) return
+                val now = clock()
+                val changed = date != now.toLocalDate()
+                date = now.toLocalDate()
+                if (here && !dragging) {
+                    val i = real()
+                    if (i < 0) here = false
+                    else if (i != index || hour != now.hour) {
+                        index = i
+                        pick(now.hour.toDouble(), false, true)
+                    }
+                    read(false)
+                }
+                if (changed) {
+                    week()
+                    read(true)
+                }
+                if (
+                    changed ||
+                        SystemClock.elapsedRealtime() - retry > if (real() == 0) 900000L else 60000L
+                )
+                    refresh()
+                status()
+                handler.postDelayed(this, 15000)
+            }
+        }
+
+    override fun onResume() {
+        super.onResume()
+        active = true
+        val fresh = palette()
+        if (colors.tone != fresh.tone || colors.dark != fresh.dark) repaint()
+        tick.run()
+        art.update()
+        week()
+        if (still()) {
+            seek(hour.toDouble(), true)
+            read(true)
+        }
+    }
+
+    override fun onPause() {
+        active = false
+        handler.removeCallbacks(tick)
+        journey?.end()
+        wheels.anim?.end()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        sheet?.dismiss()
+        pool.shutdownNow()
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    private fun seek(to: Double, exact: Boolean) {
+        journey?.cancel()
+        val from = position
+        fun frame(t: Double) {
+            position = t
+            art.update()
+            chart.invalidate()
+        }
+        if (exact || still() || !active || from == to) {
+            frame(to)
+            return
+        }
+        journey =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = (180 + 19 * abs(from - to)).toLong()
+                interpolator = android.view.animation.LinearInterpolator()
+                addUpdateListener {
+                    val f = it.animatedFraction.toDouble()
+                    frame(from + (to - from) * f * f * (3 - 2 * f))
+                }
+                start()
+            }
+    }
+
+    fun pick(to: Double, exact: Boolean, now: Boolean = false) {
+        val n = to.roundToInt()
+        val changed = hour != n || here != now
+        hour = n
+        here = now
+        seek(to, exact)
+        if (changed || !exact) read(false)
+    }
+
+    private fun select(i: Int, h: Int, now: Boolean = false) {
+        index = i
+        pick(h.toDouble(), false, now)
+        week()
+        if (still()) scroll.scrollTo(0, 0) else scroll.smoothScrollTo(0, 0)
+    }
+
+    private fun summary(now: ZonedDateTime): Pair<String, String> {
+        val d = day
+        val o = d.hours[hour]
+        val t = if (here) hour + now.minute / 60.0 else hour.toDouble()
+        val sun =
+            when {
+                t < d.rise -> "Amanhece às ${solarTime(d.rise)}"
+                t < d.set -> "Sol se põe às ${solarTime(d.set)}"
+                index < 6 -> "Amanhece às ${solarTime(days[index+1].rise)}"
+                else -> "Fim do dia"
+            }
+        val wind = o.wind?.let { "Vento: ${it.fmt()}\u00a0km/\u2060h" } ?: "Vento indisponível"
+        val wet = d.wet.filter { it.last >= hour }.map { max(hour, it.first)..it.last }
+        if (mode == 1)
+            return "${o.mm.mm()} das ${hour}h às ${hour+1}h" to
+                when {
+                    wet.isNotEmpty() -> "Chuva: ${wet.label(true)}"
+                    d.volume != null -> "Sem acúmulo até o fim do dia"
+                    else -> "Volume diário incompleto"
+                }
+        if (mode == 2) {
+            val peak = if ((d.peak ?: 0.0) > 0) " · pico ${d.peak.uv()} às ${d.peakHour}h" else ""
+            return (o.uv?.let { "UV ${grade(it)}$peak" } ?: "UV indisponível") to
+                if (d.guard.isNotEmpty()) "Proteção solar: ${d.protection}" else d.protection
+        }
+        if (wet.isNotEmpty() && (here || wet.first().first <= hour + 3)) {
+            val w = wet.first()
+            val list = d.hours.slice(w)
+            val chance = list.mapNotNull { it.prob }.maxOrNull()
+            val total = list.sumOf { it.mm!! }
+            return (if (w.first == hour) "Chuva prevista até ${w.last+1}h"
+            else "Chuva das ${w.first}h às ${w.last+1}h") to
+                ("${total.mm()} no período" + (chance?.let { " · até ${it.pct()}" } ?: ""))
+        }
+        if (o.uv != null && o.uv >= 3)
+            return "UV ${grade(o.uv)} · use protetor" to
+                "Proteção: ${d.guard.filter{hour in it}.label()} · ${wind.lowercase(BR)}"
+        if (!here) {
+            val h = min(23, hour + 3)
+            return (if (h > hour) "${deg(d.hours[h].t)} às ${h}h"
+            else "Máxima de ${deg(d.high)} às ${d.maxHour}h") to "$wind · ${sun.lowercase(BR)}"
+        }
+        return sun to wind
+    }
+
+    lateinit var scroll: ScrollView
+    private lateinit var art: LakeView
+    private lateinit var wheels: Wheels
+    private lateinit var chart: Hours
+    private lateinit var top: LinearLayout
+    private lateinit var tabs: LinearLayout
+    private lateinit var below: LinearLayout
+    private lateinit var titleRow: LinearLayout
+    private lateinit var root: FrameLayout
+    private lateinit var background: LinearLayout
+    private lateinit var cond: TextView
+    private lateinit var feel: TextView
+    private lateinit var picked: TextView
+    private lateinit var extremes: TextView
+    private lateinit var home: TextView
+    private lateinit var headline: TextView
+    private lateinit var detail: TextView
+    private lateinit var warning: TextView
+    private lateinit var source: TextView
+    private lateinit var refreshBtn: Symbol
+    private lateinit var summaryView: LinearLayout
+    private lateinit var log: LinearLayout
+    private lateinit var chooser: LinearLayout
+    private val values = mutableListOf<TextView>()
+    private val metrics = listOf("Temperatura", "Chuva", "Índice UV")
+
+    private fun text(
+        s: String,
+        size: Int = 15,
+        color: Int = colors.text,
+        weight: Int = 480,
+        g: Int = Gravity.START or Gravity.CENTER_VERTICAL,
+    ) =
+        object : TextView(this@Lago) {
+                // The tilde/acute and cedilla exceed the fonts' standard vertical metrics.
+                override fun getCompoundPaddingTop() =
+                    super.getCompoundPaddingTop() + (textSize / 8f).roundToInt()
+
+                override fun getCompoundPaddingBottom() =
+                    super.getCompoundPaddingBottom() + (textSize / 8f).roundToInt()
+            }
+            .apply {
+                text = s
+                val title = size >= 20 && weight >= 660
+                val display = title || (size >= 15 && weight >= 610)
+                typeface = if (display) displayFace else readingFace
+                val em =
+                    when {
+                        title -> size * 1.28f
+                        display -> size * 1.19f
+                        else -> size * .92f
+                    }
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, gridSize(em))
+                setTextColor(color)
+                gravity = g
+                includeFontPadding = false
+                paint.isAntiAlias = false
+                paint.isSubpixelText = false
+                paint.hinting = Paint.HINTING_OFF
+                if (!display) fontFeatureSettings = "'tnum' 1"
+                setLineSpacing(0f, if (display) 1.12f else 1.31f)
+                hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+            }
+
+    private fun row(vertical: Boolean = false) =
+        LinearLayout(this).apply {
+            orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+        }
+
+    private fun <T : View> LinearLayout.put(
+        v: T,
+        w: Int = MATCH,
+        h: Int = WRAP,
+        weight: Float = 0f,
+    ): T {
+        addView(v, LinearLayout.LayoutParams(w, h, weight))
+        return v
+    }
+
+    private fun <T : View> LinearLayout.flex(v: T, wt: Float = 1f, h: Int = WRAP) = put(v, 0, h, wt)
+
+    private fun block(tint: Int, r: Int = 16) =
+        GradientDrawable().apply {
+            setColor(tint)
+            cornerRadius = dp(r).toFloat()
+        }
+
+    private fun View.action(name: String? = null, run: () -> Unit) {
+        if (name != null) contentDescription = name
+        isFocusable = true
+        isClickable = true
+        minimumHeight = max(minimumHeight, dp(48))
+        setOnClickListener { run() }
+        foreground =
+            RippleDrawable(
+                ColorStateList.valueOf((colors.key and 0xffffff) or 0x40000000),
+                null,
+                block(Color.WHITE),
+            )
+    }
+
+    private fun LinearLayout.icon(label: String, tint: Int, go: () -> Unit) =
+        put(Symbol(this@Lago, label, tint), dp(48), dp(48)).apply { action(label, go) }
+
+    private fun LinearLayout.inset(t: Int = 0, b: Int = 0) = setPadding(pad, dp(t), pad, dp(b))
+
+    fun shade(ground: Int, sky: Int) {
+        ink = ground
+        top.setBackgroundColor(ink)
+        tabs.setBackgroundColor(ink)
+        below.setBackgroundColor(ink)
+        root.setBackgroundColor(sky)
+        titleRow.setBackgroundColor(if (compact) sky else Color.TRANSPARENT)
+    }
+
+    private fun layout(offset: Int) {
+        colors = palette()
+        val col = colors
+        val frame = FrameLayout(this)
+        root = frame
+        val safe = FrameLayout(this)
+        frame.addView(safe, FrameLayout.LayoutParams(MATCH, MATCH))
+        val nav = View(this).apply { setBackgroundColor(col.paper) }
+        frame.addView(nav, FrameLayout.LayoutParams(MATCH, 0, Gravity.BOTTOM))
+        frame.setOnApplyWindowInsetsListener { _, i ->
+            val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            safe.setPadding(b.left, b.top, b.right, b.bottom)
+            if (nav.layoutParams.height != b.bottom)
+                nav.layoutParams = FrameLayout.LayoutParams(MATCH, b.bottom, Gravity.BOTTOM)
+            WindowInsets.CONSUMED
+        }
+        val viewport = FrameLayout(this).apply { setBackgroundColor(col.paper) }
+        safe.addView(viewport, FrameLayout.LayoutParams(MATCH, MATCH))
+        scroll =
+            ScrollView(this).apply {
+                isVerticalScrollBarEnabled = false
+                isFillViewport = true
+                overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            }
+        viewport.addView(
+            scroll,
+            FrameLayout.LayoutParams(
+                if (wide) min(dp(1080), resources.displayMetrics.widthPixels)
+                else if (resources.configuration.screenWidthDp > 540) dp(540) else MATCH,
+                MATCH,
+                Gravity.CENTER_HORIZONTAL,
+            ),
+        )
+        background = row(!wide).apply { gravity = Gravity.TOP }
+        scroll.addView(background, FrameLayout.LayoutParams(MATCH, WRAP))
+        top = row(true)
+        val right = if (wide) row(true) else background
+        if (wide) {
+            background.flex(top, 1.07f)
+            background.flex(right)
+        } else background.put(top)
+        val land = FrameLayout(this)
+        art = LakeView(this)
+        titleRow =
+            row().apply {
+                gravity = Gravity.TOP
+                inset(if (compact) 16 else 21, 4)
+                isClickable = false
+            }
+        val lhs = titleRow.flex(row(true), 1.15f)
+        lhs.put(text("São Paulo", if (compact) 24 else 27, snow, 705)).isAccessibilityHeading = true
+        cond =
+            lhs.put(text("", if (compact) 13 else 15, snow, 480)).apply {
+                setPadding(0, dp(4), 0, 0)
+            }
+        val rhs = titleRow.flex(row(true))
+        wheels = rhs.put(Wheels(this), MATCH, dp(if (compact) 50 else 58))
+        feel =
+            rhs.put(text("", if (compact) 13 else 14, snow, 500, Gravity.END)).apply {
+                setPadding(0, dp(5), 0, 0)
+            }
+        if (compact) top.put(titleRow)
+        land.addView(art, FrameLayout.LayoutParams(MATCH, WRAP))
+        if (!compact) land.addView(titleRow, FrameLayout.LayoutParams(MATCH, WRAP))
+        top.put(land)
+        val whenRow = top.put(row(compact)).apply { inset() }
+        chooser = row()
+        if (compact) whenRow.put(chooser) else whenRow.flex(chooser, 1.07f)
+        picked = chooser.put(text("", 16, snow, 620), WRAP)
+        chooser.put(Symbol(this, "v", snow), dp(32), dp(32))
+        chooser.action { open("dates") }
+        extremes = text("", 13, col.hint, 550, Gravity.END or Gravity.CENTER_VERTICAL)
+        home =
+            text("Agora", 15, col.key, 650, Gravity.END or Gravity.CENTER_VERTICAL).apply {
+                action { select(real().coerceAtLeast(0), clock().hour, true) }
+            }
+        if (compact) {
+            whenRow.put(extremes)
+            whenRow.put(home)
+        } else {
+            whenRow.flex(extremes)
+            whenRow.put(home, dp(85))
+        }
+        chart = Hours(this)
+        top.put(row(true)).apply {
+            inset(2, 5)
+            put(chart, MATCH, dp(56) + sp(24).roundToInt())
+        }
+        tabs =
+            row().apply {
+                inset(3, 0)
+                translationZ = dp(1).toFloat()
+            }
+        if (wide) top.put(tabs) else background.put(tabs)
+        below = right.put(row(true)).apply { inset(5, 9) }
+        summaryView =
+            below.put(row()).apply {
+                minimumHeight = dp(70)
+                action { open("hours") }
+            }
+        val info = summaryView.flex(row(true))
+        headline = info.put(text("", 17, snow, 635))
+        detail = info.put(text("", 14, col.hint)).apply { setPadding(0, dp(4), 0, 0) }
+        summaryView.put(Symbol(this, ">", col.hint), dp(33), dp(33))
+        warning = below.put(text("", 14, col.key, 620)).apply { action { refresh() } }
+        val list = right.put(row(true)).apply { inset(9, 14) }
+        val heading = list.put(row())
+        heading.flex(text("Sete dias", 22, col.text, 665)).isAccessibilityHeading = true
+        heading.icon("Ajustes", col.text) { open("settings") }
+        log = list.put(row(true))
+        val footer = list.put(row())
+        source = footer.flex(text("", 13, col.secondary)).apply { action { open("source") } }
+        refreshBtn = footer.icon("Atualizar previsão", col.secondary) { refresh() }
+        shade(ink, rgb(0x102134))
+        makeTabs()
+        read(true)
+        week()
+        status()
+        setContentView(frame)
+        val mask = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(
+            if (col.dark) 0 else mask,
+            mask or WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+        )
+        frame.requestApplyInsets()
+        scroll.setOnScrollChangeListener { _, _, y, _, prev ->
+            if (!wide) tabs.translationY = max(0, y - tabs.top).toFloat()
+            if (y < art.bottom && prev >= art.bottom) art.update()
+        }
+        if (offset != 0) scroll.post { scroll.scrollTo(0, offset) }
+    }
+
+    private fun makeTabs() {
+        val col = colors
+        tabs.removeAllViews()
+        values.clear()
+        metrics.forEachIndexed { i, label ->
+            val cell =
+                tabs.flex(row(true), if (i == 0) 1.19f else 1f).apply {
+                    isSelected = mode == i
+                    action {
+                        if (mode != i) {
+                            mode = i
+                            makeTabs()
+                            read(false)
+                            week()
+                            chart.invalidate()
+                        }
+                    }
+                }
+            val color = if (mode == i) col.key else snow
+            val caption =
+                text(label, if (compact) 12 else 14, if (mode == i) col.key else col.hint, 590)
+            // Keep all three baselines aligned without shrinking accessible type.
+            val share = if (i == 0) 1.19f else 1f
+            val available = (resources.displayMetrics.widthPixels - 2 * pad) * share / 3.19f
+            if (caption.paint.measureText(label) + dp(6) > available) {
+                caption.text =
+                    when (i) {
+                        0 -> "Temp."
+                        2 -> "UV"
+                        else -> label
+                    }
+                caption.contentDescription = label
+            }
+            cell.put(caption)
+            values +=
+                cell.put(text("", if (compact) 20 else 23, color, 625)).apply {
+                    setPadding(0, dp(1), 0, dp(8))
+                }
+            cell.put(
+                View(this).apply {
+                    background = block(if (i == mode) col.key else Color.TRANSPARENT, 2)
+                },
+                dp(if (compact) 52 else 78),
+                dp(3),
+            )
+        }
+    }
+
+    private fun read(exact: Boolean) {
+        val now = clock()
+        val d = day
+        val o = d.hours[hour]
+        val label = o.condition(hour < d.rise || hour >= d.set)
+        cond.text = label
+        feel.text = if (o.feel != null) "Sensação ${deg(o.feel)}" else ""
+        wheels.roll(value(o.t), exact)
+        wheels.contentDescription = deg(o.t) + if (pref(2) == 0) "C" else "F"
+        picked.text =
+            if (here) "Agora · " + now.format(DateTimeFormatter.ofPattern("HH:mm"))
+            else "${d.name(date)} · ${hour}h"
+        chooser.contentDescription = "${picked.text}. Escolher dia"
+        extremes.text = "Mín ${deg(d.low)}    Máx ${deg(d.high)}"
+        extremes.visibility = if (here) View.VISIBLE else View.GONE
+        home.visibility = if (!here && real() >= 0) View.VISIBLE else View.GONE
+        val data = listOf(deg(o.t), o.prob.pct(), o.uv.uv())
+        values.forEachIndexed { i, v ->
+            v.text = data[i]
+            tabs.getChildAt(i).contentDescription = "${metrics[i]}: ${data[i]}"
+        }
+        chart.contentDescription =
+            "${d.name(date,true)}, ${hour}h, ${deg(o.t)}, $label, chance de chuva ${o.prob.pct()}, ${o.mm.mm()}, UV ${o.uv.uv()}"
+        val (above, sub) = summary(now)
+        headline.text = above
+        detail.text = sub
+        summaryView.contentDescription = "$above. $sub. Previsão por hora"
+        chart.invalidate()
+    }
+
+    private fun status() {
+        source.text =
+            "Open-Meteo · " +
+                if (fetching) "Atualizando…" else (if (offline) "Cópia local · " else "") + stamp()
+        refreshBtn.isEnabled = !fetching
+        warning.visibility = if (forecast.stale(clock())) View.VISIBLE else View.GONE
+        warning.isEnabled = !fetching
+        warning.text =
+            when {
+                fetching -> "Atualizando…"
+                real() < 0 -> "Previsão vencida (${stamp()}) · Atualizar"
+                else -> "Cópia de ${stamp()} · Atualizar"
+            }
+    }
+
+    private fun week() {
+        log.removeAllViews()
+        val co = colors
+        val small = if (compact) 12 else 13
+        val medium = if (compact) 14 else 15
+        // Compact layouts move the sparkline onto its own line. Reserve room for °F.
+        val dayWeight = if (compact) 1.58f else 1.47f
+        val lowWeight = if (compact) .83f else .53f
+        val highWeight = if (compact) .83f else .55f
+        val end = Gravity.END or Gravity.CENTER_VERTICAL
+        val key = log.put(row()).apply { minimumHeight = dp(39) }
+        fun LinearLayout.legend(
+            label: String,
+            w: Float,
+            g: Int = Gravity.START or Gravity.CENTER_VERTICAL,
+        ) = flex(text(label, small, co.secondary, 510, g), w)
+        if (mode == 0) {
+            key.legend("Dia", dayWeight)
+            key.legend("Chuva máx.", 1.04f, Gravity.CENTER)
+            key.legend("Mín", lowWeight, end)
+            if (!compact) key.legend("", 1.18f)
+            key.legend("Máx", highWeight, end)
+        } else {
+            key.legend(if (mode == 1) "Chuva prevista" else "Proteção · UV 3+", 1.45f)
+            if (!compact)
+                key.legend(
+                    if (mode == 1) "0h · 12h · 24h" else "${uvStart}h · 12h · ${uvEnd}h",
+                    1.34f,
+                    Gravity.CENTER,
+                )
+            key.legend(if (mode == 1) "Total / %" else "Pico", .89f, end)
+        }
+        days.forEachIndexed { i, d ->
+            val cell = log.put(row(true))
+            val inner = cell.put(row()).apply { minimumHeight = dp(if (mode == 0) 53 else 67) }
+            val selected = i == index
+            val accent = if (selected) co.accent else co.text
+            val goal = d.goal(mode, hour)
+            val full = d.name(date, true)
+            val name = inner.flex(row(), if (mode == 0) dayWeight else 1.45f)
+            val stack = row(true)
+            if (mode == 0 && !compact) {
+                name.put(Stamp(this, d.icon, i), dp(27), dp(27))
+                name.put(Space(this), dp(5), dp(1))
+            }
+            name.flex(stack)
+            stack.put(text(d.name(date), medium, accent, if (selected) 710 else 560))
+            val graph = Spark(this, d)
+            if (mode == 0) {
+                inner.flex(text(d.chance.pct(), medium, co.secondary, 500, Gravity.CENTER), 1.04f)
+                inner.flex(text(deg(d.low), medium, co.secondary, 500, end), lowWeight)
+                if (!compact) inner.flex(graph, 1.18f, dp(34))
+                inner.flex(text(deg(d.high), medium, accent, 670, end), highWeight)
+            } else {
+                stack
+                    .put(
+                        text(if (mode == 1) d.rainText else d.protection, small, co.secondary, 500)
+                    )
+                    .setPadding(0, dp(3), 0, 0)
+                if (!compact) inner.flex(graph, 1.34f, dp(39))
+                val measure = inner.flex(row(true), .89f)
+                measure.put(
+                    text(
+                        if (mode == 1) d.volume.mm() else d.peak.uv(),
+                        if (compact) 15 else 17,
+                        accent,
+                        665,
+                        end,
+                    )
+                )
+                measure.put(
+                    text(
+                        if (mode == 1) d.chance.pct()
+                        else if ((d.peak ?: 0.0) > 0) "${d.peakHour}h" else "",
+                        small,
+                        co.secondary,
+                        530,
+                        end,
+                    )
+                )
+            }
+            if (compact) cell.put(graph, MATCH, dp(if (mode == 0) 21 else 34))
+            val msg =
+                when (mode) {
+                    0 ->
+                        "Chance máxima de chuva ${d.chance.pct()}, mínima ${deg(d.low)}, máxima ${deg(d.high)}"
+                    1 ->
+                        "Chuva ${d.rainText}, volume ${d.volume.mm()}, chance máxima ${d.chance.pct()}"
+                    else -> "Proteção solar ${d.protection}, pico UV ${d.peak.uv()}"
+                }
+            cell.isSelected = selected
+            cell.action(
+                "$full. $msg. " + if (mode == 0) "Manter hora selecionada" else "Abrir às ${goal}h"
+            ) {
+                select(i, d.goal(mode, hour))
+            }
+        }
+    }
+
+    private var panelScroll: ScrollView? = null
+
+    private fun repaint() {
+        val kind = panel
+        val offset = panelScroll?.scrollY
+        journey?.cancel()
+        position = hour.toDouble()
+        layout(scroll.scrollY)
+        if (kind.isNotEmpty()) open(kind, offset)
+    }
+
+    private fun open(kind: String, offset: Int? = null) {
+        val previous = sheet
+        val dialog = Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
+        sheet = dialog
+        panel = kind
+        previous?.dismiss()
+        val co = colors
+        val content =
+            row(true).apply {
+                background = block(co.paper, 27)
+                inset(12, 16)
+            }
+        val title =
+            when (kind) {
+                "hours" -> day.name(date, true)
+                "dates" -> "Escolher dia"
+                "settings" -> "Ajustes"
+                else -> "Dados da previsão"
+            }
+        val heading = content.put(row())
+        heading.flex(text(title, 23, co.text, 675)).isAccessibilityHeading = true
+        heading.icon("Fechar", co.text) { dialog.dismiss() }
+        val sc = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        panelScroll = sc
+        val body = row(true)
+        sc.addView(body, FrameLayout.LayoutParams(MATCH, WRAP))
+        val end = Gravity.END or Gravity.CENTER_VERTICAL
+        fun note(s: String) {
+            body.put(text(s, 15, co.secondary)).apply {
+                setPadding(0, dp(7), 0, dp(7))
+                setLineSpacing(dp(3).toFloat(), 1f)
+            }
+        }
+        fun link(label: String, f: () -> Unit) {
+            body.put(text(label, 16, co.accent, 605)).apply { action(label, f) }
+        }
+        var target: View? = null
+        when (kind) {
+            "dates" ->
+                days.forEachIndexed { i, d ->
+                    val stack =
+                        resources.configuration.screenWidthDp / resources.configuration.fontScale <
+                            268
+                    val r = body.put(row(stack))
+                    val label =
+                        text(
+                            d.name(date, true),
+                            16,
+                            if (i == index) co.accent else co.text,
+                            if (i == index) 700 else 490,
+                        )
+                    if (stack) {
+                        r.setPadding(0, dp(8), 0, dp(8))
+                        r.put(label)
+                    } else r.flex(label)
+                    r.put(text("${deg(d.low)} / ${deg(d.high)}", 15, co.secondary), WRAP)
+                    r.isSelected = i == index
+                    r.action {
+                        dialog.dismiss()
+                        select(i, hour)
+                    }
+                }
+            "hours" -> {
+                val d = day
+                fun line(i: Int, strings: List<String>): LinearLayout {
+                    val r = (if (i < 0) content else body).put(row())
+                    r.minimumHeight = dp(if (i < 0) 38 else 58)
+                    val sel = i == hour
+                    r.isSelected = sel
+                    if (sel) r.background = block(co.wash, 14)
+                    r.setPadding(dp(4), dp(4), dp(4), dp(4))
+                    val weights = listOf(.82f, .99f, 1.09f, 1.46f)
+                    strings.forEachIndexed { j, v ->
+                        r.flex(
+                            text(
+                                v,
+                                if (i < 0 || compact) 13 else 15,
+                                if (i < 0) co.secondary else if (sel) co.accent else co.text,
+                                if (sel) 680 else 510,
+                                if (j == 0) Gravity.START or Gravity.CENTER_VERTICAL else end,
+                            ),
+                            weights[j],
+                        )
+                    }
+                    return r
+                }
+                val tight =
+                    resources.configuration.screenWidthDp / resources.configuration.fontScale < 220
+                val unit = if (pref(2) == 0) "°C" else "°F"
+                line(
+                        -1,
+                        listOf(
+                            if (tight) "h" else "Hora",
+                            if (tight) unit else "Temp.",
+                            "UV",
+                            "Chuva",
+                        ),
+                    )
+                    .isAccessibilityHeading = true
+                d.hours.forEachIndexed { i, h ->
+                    val r =
+                        line(
+                            i,
+                            listOf("${i}h", deg(h.t), h.uv.uv(), "${h.prob.pct()}\n${h.mm.mm()}"),
+                        )
+                    if (i == hour) target = r
+                    r.action(
+                        "${i}h, ${deg(h.t)}, UV ${h.uv.uv()}, chuva ${h.prob.pct()}, ${h.mm.mm()}"
+                    ) {
+                        dialog.dismiss()
+                        select(index, i)
+                    }
+                }
+                note("Nascer do sol ${solarTime(d.rise)} · Pôr do sol ${solarTime(d.set)}")
+                note(if (d.guard.isEmpty()) d.protection else "Proteção solar: ${d.protection}")
+            }
+            "settings" -> {
+                val titles = listOf("Aparência", "Paleta", "Temperatura", "Movimento", "Vegetação")
+                choices.forEachIndexed { k, labels ->
+                    body.put(text(titles[k], 16, co.text, 665)).setPadding(0, dp(16), 0, dp(8))
+                    val lines =
+                        when {
+                            compact &&
+                                resources.configuration.screenWidthDp /
+                                    resources.configuration.fontScale < 200 ->
+                                if (k == 1) listOf(0..0, 1..2, 3..4)
+                                else labels.indices.map { it..it }
+                            k == 4 -> listOf(0..0, 1..2, 3..4)
+                            labels.size == 5 && compact -> listOf(0..1, 2..4)
+                            compact && labels.size == 3 -> listOf(0..0, 1..2)
+                            else -> listOf(labels.indices)
+                        }
+                    val group =
+                        body.put(row(true)).apply {
+                            background = block(co.wash, 21)
+                            setPadding(dp(3), dp(3), dp(3), dp(3))
+                        }
+                    for (indices in lines) {
+                        val line = group.put(row())
+                        for (i in indices) {
+                            val selected = pref(k) == i
+                            val button =
+                                line.flex(row(true)).apply {
+                                    gravity = Gravity.CENTER
+                                    minimumHeight = dp(48)
+                                    setPadding(dp(2), dp(5), dp(2), dp(5))
+                                    if (selected) background = block(co.accent, 18)
+                                }
+                            if (k == 1) {
+                                val chip = View(this)
+                                val op = co.options[i]
+                                chip.background =
+                                    GradientDrawable().apply {
+                                        shape = GradientDrawable.OVAL
+                                        setColor(rgb(op[0]))
+                                        setStroke(dp(4), rgb(op[1]))
+                                    }
+                                button.put(chip, dp(22), dp(22))
+                            }
+                            button.put(
+                                text(
+                                    labels[i],
+                                    if (k == 1) 12 else 14,
+                                    if (selected) co.paper else co.text,
+                                    if (selected) 660 else 495,
+                                    Gravity.CENTER,
+                                )
+                            )
+                            button.isSelected = selected
+                            button.action(labels[i]) {
+                                if (!selected) {
+                                    settings.edit().putInt(keys[k], i).apply()
+                                    repaint()
+                                }
+                            }
+                        }
+                    }
+                }
+                link("Dados da previsão") { open("source") }
+            }
+            "source" -> {
+                note("São Paulo · Parque Ibirapuera")
+                note(
+                    "Previsão horária do Open-Meteo, em horário de Brasília. Consulta em " +
+                        forecast.received
+                            .atZone(SP)
+                            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm", BR)) +
+                        "."
+                )
+                note(
+                    "As barras de chuva mostram a chance de chover na hora indicada. Na semana, o percentual é a maior chance horária do dia. O gráfico mostra o volume por hora e o valor em mm é o total do dia."
+                )
+                note(
+                    "O destaque de proteção solar inclui as horas com índice UV a partir de 3. Os horários são amostras, não limites ao minuto."
+                )
+                fun browse(url: String) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(this, url, Toast.LENGTH_LONG).show()
+                    }
+                }
+                link("Open-Meteo") { browse("https://open-meteo.com/") }
+                link("CC BY 4.0 · Valores agrupados por dia") {
+                    browse("https://creativecommons.org/licenses/by/4.0/")
+                }
+                link("Atualizar previsão") {
+                    dialog.dismiss()
+                    refresh()
+                }
+            }
+        }
+        content.put(sc, MATCH, WRAP, 1f)
+        dialog.setContentView(content)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnDismissListener {
+            if (sheet === dialog) {
+                sheet = null
+                panel = ""
+                panelScroll = null
+                art.update()
+                week()
+            }
+        }
+        val w = dialog.window!!
+        w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        w.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        w.setDimAmount(.48f)
+        val metrics = windowManager.currentWindowMetrics
+        val insets =
+            metrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+        val width = min(dp(560), metrics.bounds.width() - insets.left - insets.right - dp(12))
+        val maxHeight = ((metrics.bounds.height() - insets.top - insets.bottom) * .91).toInt()
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST),
+        )
+        w.setLayout(width, min(maxHeight, content.measuredHeight))
+        w.attributes =
+            w.attributes.apply {
+                y = dp(6)
+                if (previous != null || still()) windowAnimations = 0
+            }
+        dialog.show()
+        sc.post {
+            // Use the actual row bounds even when text wraps. The labels stay above the scroll.
+            val first =
+                target?.let { chosen ->
+                    var i = body.indexOfChild(chosen)
+                    val before = min(dp(180), max(0, sc.height - chosen.height) / 2)
+                    while (i > 0 && chosen.top - body.getChildAt(i - 1).top <= before) i--
+                    val bottomLimit = max(0, body.height - sc.height)
+                    while (
+                        i > 0 &&
+                            body.getChildAt(i).top > bottomLimit &&
+                            chosen.bottom - body.getChildAt(i - 1).top <= sc.height
+                    ) i--
+                    body.getChildAt(i).top
+                }
+            sc.scrollTo(0, offset ?: first ?: 0)
+        }
+    }
+}
