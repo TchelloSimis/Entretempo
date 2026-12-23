@@ -1,6 +1,9 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="36" android:viewportHeight="36">
-<path android:fillColor="#103549" android:pathData="M0,0h36v36H0z"/>
-<path android:fillColor="#FFCA6F" android:pathData="M15,8h6v1h2v2h2v3h1v5H10v-5h1v-3h2V9h2z"/>
-<path android:fillColor="#FFF1CC" android:pathData="M13,11h6v1h-4v2h-2zM12,15h1v1h-1z"/>
-<path android:fillColor="#8BC9CA" android:pathData="M6,19h24v2H6zM8,23h7v1H8zM21,23h7v1h-7zM13,27h10v1H13z"/>
-<path android:fillColor="#FFCA6F" android:pathData="M16,23h4v1h-4zM15,25h5v1h-5zM19,28h2v1h-2z"/></vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="54" android:viewportHeight="54">
+    <!-- 36 cells under the launcher mask. The solid disc keeps the themed silhouette intact. -->
+    <path android:fillColor="#39295A"
+        android:pathData="M24,20h6v1h-6zM22,21h10v1h-10zM21,22h12v1h-12zM20,23h14v1h-14zM19,24h16v1h-16zM18,25h18v3h-18zM17,28h20v2h-20zM14,30h26v2h-26zM23,38h9v2h-9z" />
+    <path android:fillColor="#6D4F9C"
+        android:pathData="M26,13h2v3h-2zM16,16h2v1h-2zM26,16h2v1h-2zM36,16h2v1h-2zM16,17h3v1h-3zM26,17h2v1h-2zM35,17h3v1h-3zM17,18h3v1h-3zM34,18h3v1h-3zM18,19h2v1h-2zM34,19h2v1h-2zM24,20h6v1h-6zM22,21h10v1h-10zM21,22h12v1h-12zM20,23h14v1h-14zM20,24h1v1h-1zM22,24h1v1h-1zM24,24h1v1h-1zM26,24h1v1h-1zM28,24h1v1h-1zM30,24h1v1h-1zM32,24h1v1h-1zM34,24h1v1h-1zM12,25h4v1h-4zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM25,25h1v1h-1zM27,25h1v1h-1zM29,25h1v1h-1zM31,25h1v1h-1zM33,25h1v1h-1zM35,25h1v1h-1zM38,25h4v1h-4zM12,26h4v1h-4zM18,26h1v1h-1zM20,26h1v1h-1zM22,26h1v1h-1zM24,26h1v1h-1zM26,26h1v1h-1zM28,26h1v1h-1zM30,26h1v1h-1zM32,26h1v1h-1zM34,26h1v1h-1zM38,26h4v1h-4zM18,34h12v2h-12zM32,34h4v2h-4z" />
+</vector>

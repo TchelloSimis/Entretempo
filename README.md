@@ -1,3 +1,5 @@
+<img src="docs/icone.png" alt="Sol em pixel art refletido no lago" width="72" align="right">
+
 # Entretempo
 
 A previsão de onde você está, ilustrada pelo lago do Ibirapuera. Arraste a régua de horas: o sol atravessa o céu, os reflexos mudam com a luz e a previsão acompanha o horário escolhido.

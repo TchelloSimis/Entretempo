@@ -16,7 +16,7 @@ EXTRA_CP="$api" bash kcompile src/*.kt -d "$work/app.jar"
 "$bt/zipalign" -f 4 "$work/base.apk" "$work/aligned.apk"
 key="${ENTRE_KEY:?Set ENTRE_KEY to your private signing directory. See BUILD.md.}";umask 077
 test -r "$key/test.p12" && test -r "$key/pin" || { printf 'Missing private local signing material. See BUILD.md.\n';exit 1; }
-out=../Entretempo-20.apk
+out=../Entretempo-20.2.apk
 "$bt/apksigner" sign --ks "$key/test.p12" --ks-pass file:"$key/pin" --ks-key-alias preview --v4-signing-enabled false --out "$work/signed.apk" "$work/aligned.apk"
 "$bt/zipalign" -c 4 "$work/signed.apk"
 "$bt/apksigner" verify --verbose --print-certs "$work/signed.apk"
