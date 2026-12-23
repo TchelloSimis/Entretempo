@@ -1,6 +1,6 @@
 # Entretempo
 
-Previsão do tempo para São Paulo no lago do Ibirapuera. Arraste a régua de horas: o sol atravessa o céu, os reflexos mudam com a luz e a previsão acompanha o horário escolhido.
+A previsão de onde você está, ilustrada pelo lago do Ibirapuera. Arraste a régua de horas: o sol atravessa o céu, os reflexos mudam com a luz e a previsão acompanha o horário escolhido.
 
 **[Baixar o APK para Android 12 ou superior](https://github.com/TchelloSimis/Entretempo/releases/latest/download/Entretempo.apk)** · [Versões e notas](https://github.com/TchelloSimis/Entretempo/releases)
 
@@ -14,15 +14,19 @@ Previsão do tempo para São Paulo no lago do Ibirapuera. Arraste a régua de ho
 
 ## Como explorar
 
+- Na primeira abertura, escolha **Usar minha localização** ou **Usar São Paulo**. Para mudar depois, toque na cidade ou em **Ajustes → Local da previsão**.
+- Role ou toque em **Sete dias** para ir à semana. Toque no título outra vez para voltar ou abra um dos dias para conferir as horas.
 - Toque em **Temperatura**, **Chuva** ou **Índice UV** para comparar as próximas horas e os sete dias. Toque em um dia para abri-lo e em **Agora** para voltar ao presente.
 - Abra o resumo abaixo dos gráficos para ver os valores hora a hora. Na semana, a chance de chuva é a maior probabilidade horária do dia. O destaque de proteção solar começa em UV 3.
 - Toque na água e observe os visitantes do lago. Em **Ajustes**, ao lado de *Sete dias*, você pode pausar as animações, escolher a vegetação, mudar entre °C e °F ou usar as cores do Android.
 
 ## Dados e privacidade
 
-O app consulta o [Open-Meteo](https://open-meteo.com/) por HTTPS para um ponto fixo do parque, no horário de São Paulo. Não solicita a localização do aparelho nem exige uma conta. A única permissão é `INTERNET`. O serviço de previsão recebe a consulta e o endereço IP da conexão. Preferências e a última previsão válida ficam no aparelho.
+A localização é opcional. No modo local, o Android obtém uma posição com o app aberto, por GPS ou por outros provedores disponíveis. A permissão aproximada basta. Não há serviço de rastreamento em segundo plano. Para trocar o modo ou tentar de novo, toque no nome do local.
 
-Sem conexão, o app pode exibir a previsão salva ou a amostra incluída na instalação. Confira o horário da atualização e o aviso de dados antigos. A previsão não é uma medição em tempo real.
+O app envia ao [Open-Meteo](https://open-meteo.com/) por HTTPS a latitude e a longitude arredondadas a duas casas decimais. O serviço também vê o IP da conexão. O geocodificador do Android pode consultar um serviço externo para obter o nome da cidade com o mesmo ponto arredondado. Se ele não encontrar um nome, o título mostra **Local atual**. Os horários da previsão seguem o fuso do lugar consultado, não o do telefone. Não é preciso criar conta.
+
+A escolha do modo é salva. A previsão de localização fica apenas na memória. No modo São Paulo, a consulta usa o ponto fixo do parque, sem obter a localização do aparelho. Só a previsão fixa é salva em disco. Sem conexão, confira a cidade e o horário: o app pode manter o último resultado em tela ou exibir uma cópia de São Paulo, inclusive a amostra incluída na instalação. Os valores são previsões, não medições em tempo real.
 
 ## Desenvolvimento
 

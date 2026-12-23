@@ -37,7 +37,7 @@ Em sessões posteriores, defina `ENTRE_KEY` com o caminho existente em vez de ge
 
 ```bash
 bash build.sh
-python3 verify.py ../Entretempo-19.apk
+python3 verify.py ../Entretempo-20.apk
 ```
 
-A saída é `../Entretempo-19.apk`. O script verifica alinhamento, assinatura, classes e recursos. O pacote é `com.tchellosimis.entretempo`, com API mínima 31 e alvo 36. Na publicação do GitHub, o arquivo recebe o nome `Entretempo.apk`.
+A saída é `../Entretempo-20.apk`. O script verifica alinhamento, assinatura, classes e recursos. O pacote é `com.tchellosimis.entretempo`, com API mínima 31 e alvo 36. Na publicação do GitHub, o arquivo recebe o nome `Entretempo.apk`.

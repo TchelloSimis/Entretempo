@@ -47,9 +47,40 @@ fun main(args: Array<String>) {
     check(Weather.parse(j.toString(), fetched).days.last().volume == null)
     check(listOf(9..13, 15..15).label() == "9h–13h, 15h" && listOf(23..23).label(true) == "23h–24h")
     println("PASS 168 amostras / 4096 séries UV / 8 respostas inválidas / cache e chuva ausente")
+    check(d.zone == SP)
+    for ((lat, lon) in listOf(90.01 to 0.0, 0.0 to -180.01, Double.NaN to 0.0, 0.0 to Double.POSITIVE_INFINITY)) {
+        check(runCatching { Point(lat, lon) }.exceptionOrNull() is IllegalArgumentException)
+    }
+    val tower = Point(35.66, 139.75) // Tokyo Tower
+    val tokyo = ZoneId.of("Asia/Tokyo")
+    val at = Instant.parse("2026-12-22T19:00:00Z")
+    val local = JSONObject(seed).put("latitude", tower.lat).put("longitude", tower.lon)
+        .put("timezone", tokyo.id).put("utc_offset_seconds", 32400).toString()
+    val forecast = Weather.parse(local, at, tower)
+    check(forecast.zone == tokyo && !forecast.stale(at.atZone(SP)))
+    check(forecast.today(at.atZone(tokyo).toLocalDate()) == 0)
+    check(runCatching { Weather.parse(local, at) }.isFailure)
+    fun reject(change: (JSONObject) -> Unit) {
+        val bad = JSONObject(local).also(change).toString()
+        check(runCatching { Weather.parse(bad, at, tower) }.exceptionOrNull() is IllegalArgumentException)
+    }
+    reject { it.put("longitude", 120.0) }
+    reject { it.put("latitude", "35.66") }
+    reject { it.put("timezone", "Bad/Zone") }
+    reject { it.put("utc_offset_seconds", 32400.5) }
+    reject { it.put("utc_offset_seconds", 28800) }
+    reject { it.getJSONObject("daily").getJSONArray("time").put(2, "2026-12-24") }
+    reject { it.getJSONObject("daily").getJSONArray("sunrise").put(0, JSONObject.NULL) }
+    reject { it.getJSONObject("daily").getJSONArray("sunrise").put(0, "2026-12-23T00:00") }
+    reject { it.getJSONObject("hourly").getJSONArray("time").put(168, "2026-12-29T23:00") }
+    reject { it.getJSONObject("hourly").getJSONArray("uv_index").remove(0) }
+    println("PASS fuso local, domínio, distância, offset, datas e séries corrompidas")
     if ("live" in args) {
-        val r = Weather.parse(Weather.download(), Instant.now())
-        check(r.today(clock().toLocalDate()) == 0)
-        println("Live 200 ${r.received} ${r.days.size} dias")
+        for ((point, zone) in listOf(null to SP, tower to tokyo)) {
+            val r = Weather.parse(Weather.download(point), Instant.now(), point)
+            check(r.zone == zone && r.today(r.received.atZone(zone).toLocalDate()) == 0)
+            check(r.days.size == 7 && r.days.all { it.hours.size == 24 })
+        }
+        println("PASS live: padrão e outro fuso")
     }
 }

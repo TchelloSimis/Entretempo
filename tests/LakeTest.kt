@@ -11,12 +11,13 @@ private val scenes=listOf(
     Scene(37.3,6.5,"2026-09-01",3,.12,false,5.8,18.4,.3,tone),
     Scene(5.8,18.0,"2026-04-01",2,0.0,true,6.0,18.0,.55,tone)
 )
-private val crc=listOf(0x6d4d49e0L,0xe9feef68L,0xc010d7ddL,0x1a24a8d2L)
+// Local raster references for the 0.20 skyline and reflected shore.
+private val crc=listOf(0x48c4b601L,0xf77427e0L,0xad45271eL,0xf472c305L)
 private val palettes=listOf(
 "0c3451 206e96 76c3c8 ffe6ac 73aeb6 4988a0 284f68 133448 195455 6c978c 5194a7 163f50 9dc0b0 b1dbd0 fff5d6 ffce64 e75337 0e2231",
-"0c182a 172947 374d6c 5f6d8d 344865 213754 182941 112236 153145 526778 385473 122238 768b99 98c3d1 f9edc2 f5bc73 eb8161 0f1e2f",
-"222c4d 584a70 c99391 f1d9a5 a3808a 6b6781 344460 243249 324e58 96828a b38e8d 313d55 cfb192 ead4ac faf1d5 fcc261 e87252 102131",
-"18243e 483d5e b66d6f d8b17e ab6a66 7b4f60 37344b 212c41 294252 837278 9d7076 2a2f45 c6a584 dcc599 fbf0c0 fbad58 ee5f41 101f2f")
+"0c182a 172847 354b6b 5d6a8c 334664 1f3653 172940 112236 153145 516678 365472 122238 758a98 97c2d1 faeec2 f6bc73 eb8162 0f1e2f",
+"222c4e 594a70 cc9391 f3daa5 a4808a 6c6781 354461 24324a 334f59 97838a b68f8d 323e55 d0b192 ebd4ab fbf2d6 fcc260 e87252 102131",
+"18243e 493d5e b96c6e dab17c ae6965 7d4e60 38344b 222c41 294252 847277 9f7075 2a2f45 c8a583 dec498 fcf0c0 fcac57 ef5e40 101f2f")
 private fun values(p:Palette)=listOf(p.top,p.sky,p.haze,p.rim,p.back,p.far,p.tower,p.shade,p.leaf,p.mid,p.water,p.depth,p.foam,p.light,p.cream,p.gold,p.red,p.ink)
 private fun bytes(p:IntArray):ByteArray { val b=ByteArray(p.size*4); for(i in p.indices){val x=p[i];b[i*4]=(x ushr 24).toByte();b[i*4+1]=(x ushr 16).toByte();b[i*4+2]=(x ushr 8).toByte();b[i*4+3]=x.toByte()};return b }
 private fun pixels()=IntArray(240*234){0xff000000.toInt()}

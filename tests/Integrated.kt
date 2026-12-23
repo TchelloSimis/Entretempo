@@ -16,14 +16,7 @@ fun main(args: Array<String>) {
     val rows =
         File("tests/baseline.tsv").readLines().filter { it.isNotBlank() }.map { it.split("\t") }
     check(rows.size == 55)
-    // Four frames had a maximum two-level RGB deviation relative to Chromium 149.
-    // Accept only those exact JVM hashes or a literal match to the original.
-    val rounding = mapOf(
-        7.0 to "aa6758134f09e560b776438bb47bf1a3dcf03c56a48d8064120cc1e67c903770",
-        8.5 to "887185029a8cea9b6b6eddab3b8da27ce1a1d8a03b048dd8b0d724d69025f40b",
-        9.0 to "27d120bad70760cef3b2b3a5cffc1c2a1b67a4876cbc71aa386cf87738e55402",
-        13.5 to "1772d02e8b133ce659cfce02262a5ff4e253c7c2d950bc369c839d8032a5fe06",
-    )
+    // Reviewed Kotlin raster, 0.20. The event/timing oracle is unchanged.
     var same = 0
     var states = 0
     rows
@@ -69,7 +62,8 @@ fun main(args: Array<String>) {
                     MessageDigest.getInstance("SHA-256").digest(rgb).joinToString("") {
                         "%02x".format(it)
                     }
-                if (hex == r[9]) same++ else check(name=="ship" && rounding[t]==hex){"RGB mismatch $name $t"}
+                check(hex == r[9]) { "RGB mismatch $name $t" }
+                same++
                 if (output != null) File(output, "native-$name-$t.rgb").writeBytes(rgb)
             }
         }

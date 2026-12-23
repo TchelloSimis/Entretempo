@@ -11,6 +11,20 @@ import org.json.JSONObject
 val SP: ZoneId = ZoneId.of("America/Sao_Paulo")
 val BR = Locale.forLanguageTag("pt-BR")
 
+data class Point(val lat: Double, val lon: Double) {
+    init {
+        require(lat in -90.0..90.0 && lon in -180.0..180.0)
+    }
+
+    // Grid centres can differ from the requested point. Compare across the dateline too.
+    internal fun near(other: Point): Boolean {
+        fun hav(degrees: Double) = sin(Math.toRadians(degrees) / 2).pow(2)
+        val h = hav(lat - other.lat) +
+            cos(Math.toRadians(lat)) * cos(Math.toRadians(other.lat)) * hav(lon - other.lon)
+        return h <= hav(0.3) // about 33 km
+    }
+}
+
 fun clock(): ZonedDateTime = ZonedDateTime.now(SP)
 
 fun Double?.fmt(digits: Int = 1): String =
@@ -172,27 +186,42 @@ class Day(val date: LocalDate, val rise: Double, val set: Double, val hours: Lis
     }
 }
 
-data class Forecast(val days: List<Day>, val received: Instant) {
+data class Forecast(val days: List<Day>, val received: Instant, val zone: ZoneId = SP) {
     fun today(now: LocalDate) = days.indexOfFirst { it.date == now }
 
     fun stale(now: ZonedDateTime) =
-        today(now.toLocalDate()) != 0 || now.toInstant().isAfter(received.plusSeconds(10800))
+        today(now.withZoneSameInstant(zone).toLocalDate()) != 0 || now.toInstant().isAfter(received.plusSeconds(10800))
 }
 
 object Weather {
-    const val url =
-        "https://api.open-meteo.com/v1/forecast?latitude=-23.588&longitude=-46.658&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,uv_index,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&timezone=America/Sao_Paulo&forecast_days=8"
+    private const val base = "https://api.open-meteo.com/v1/forecast?"
+    private const val fields = "&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,uv_index,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&forecast_days=8&timezone="
+    const val url = "${base}latitude=-23.588&longitude=-46.658${fields}America/Sao_Paulo"
     private val time = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm", Locale.ROOT)
 
-    fun parse(data: String, received: Instant): Forecast {
+    fun parse(data: String, received: Instant, point: Point? = null): Forecast {
         val raw = JSONObject(data)
-        require(raw.getString("timezone") == SP.id && raw.getInt("utc_offset_seconds") == -10800)
+        fun number(key: String) = requireNotNull(raw.opt(key) as? Number).toDouble()
+        val id = raw.getString("timezone")
+        val zone = if (point == null) {
+            require(id == SP.id && number("utc_offset_seconds") == -10800.0)
+            SP
+        } else {
+            require(point.near(Point(number("latitude"), number("longitude"))))
+            require(id in ZoneId.getAvailableZoneIds())
+            ZoneId.of(id).also {
+                require(number("utc_offset_seconds") == it.rules.getOffset(received).totalSeconds.toDouble())
+            }
+        }
         val daily = raw.getJSONObject("daily")
         val units = raw.getJSONObject("hourly_units")
         val hourly = raw.getJSONObject("hourly")
+        val dates = daily.getJSONArray("time")
+        val stamps = hourly.getJSONArray("time")
+        require(dates.length() in 7..8 && stamps.length() in 169..192)
         for (k in listOf("time", "sunrise", "sunset")) require(
             raw.getJSONObject("daily_units").getString(k) == "iso8601" &&
-                daily.getJSONArray(k).length() >= 7
+                daily.getJSONArray(k).length() == dates.length()
         )
         for ((key, unit) in
             mapOf(
@@ -205,9 +234,8 @@ object Weather {
                 "precipitation_probability" to "%",
                 "uv_index" to "",
                 "wind_speed_10m" to "km/h",
-            )) require(units.getString(key) == unit)
-        val start = LocalDate.parse(daily.getJSONArray("time").getString(0))
-        val stamps = hourly.getJSONArray("time")
+            )) require(units.getString(key) == unit && hourly.getJSONArray(key).length() == stamps.length())
+        val start = LocalDate.parse(dates.getString(0))
         for (i in 0..168) require(
             stamps.getString(i) == start.atStartOfDay().plusHours(i.toLong()).format(time)
         )
@@ -220,16 +248,17 @@ object Weather {
         return Forecast(
             List(7) { d ->
                 val date = start.plusDays(d.toLong())
-                require(daily.getJSONArray("time").getString(d) == date.toString())
+                require(dates.getString(d) == date.toString())
                 fun sun(k: String): Double {
-                    val stamp = daily.getJSONArray(k).getString(d)
+                    val stamp = requireNotNull(daily.getJSONArray(k).opt(d) as? String)
                     val t = LocalDateTime.parse(stamp, time)
                     require(t.toLocalDate() == date && t.format(time) == stamp)
                     return t.hour + t.minute / 60.0
                 }
                 val rise = sun("sunrise")
                 val set = sun("sunset")
-                require(rise < set)
+                // The renderer needs two real events; reject polar midnight placeholders.
+                require(rise > 0.0 && rise < set)
                 Day(
                     date,
                     rise,
@@ -253,11 +282,14 @@ object Weather {
                 )
             },
             received,
+            zone,
         )
     }
 
-    fun download(): String {
-        val c = URL(url).openConnection() as HttpsURLConnection
+    fun download(point: Point? = null): String {
+        val target = if (point == null) url
+            else "${base}latitude=${point.lat}&longitude=${point.lon}${fields}auto"
+        val c = URL(target).openConnection() as HttpsURLConnection
         try {
             c.connectTimeout = 5500
             c.readTimeout = 7500

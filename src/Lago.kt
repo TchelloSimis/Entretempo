@@ -77,6 +77,7 @@ class Lago : Activity() {
         get() = dp(if (resources.configuration.screenWidthDp < 360) 16 else 22)
 
     private val pool = Executors.newSingleThreadExecutor()
+    private val localPool = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private val cache by lazy { AtomicFile(File(filesDir, "forecast")) }
     private lateinit var forecast: Forecast
@@ -99,7 +100,7 @@ class Lago : Activity() {
     private var fetching = false
     private var offline = true
     private var retry = 0L
-    private var date = clock().toLocalDate()
+    private var date = LocalDate.now(SP)
     val uvStart
         get() = min(5, days.minOf { it.guard.firstOrNull()?.first ?: 5 })
 
@@ -111,7 +112,7 @@ class Lago : Activity() {
     private fun deg(t: Double?) = if (t == null) "—" else "${value(t)}°"
 
     private fun stamp() =
-        forecast.received.atZone(SP).let {
+        forecast.received.atZone(forecast.zone).let {
             it.format(
                 DateTimeFormatter.ofPattern(
                     if (it.toLocalDate() == date) "HH:mm" else "dd/MM · HH:mm",
@@ -143,19 +144,23 @@ class Lago : Activity() {
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
         forecast = load()
-        date = clock().toLocalDate()
+        date = localClock().toLocalDate()
         mode = state?.getInt("mode")?.coerceIn(0, 2) ?: 0
         val saved = days.indexOfFirst { it.dateText == state?.getString("day") }
         here = (saved < 0 || state?.getBoolean("now") != false) && real() >= 0
         index = if (!here && saved >= 0) saved else max(0, real())
-        hour = if (!here && saved >= 0) state!!.getInt("hour").coerceIn(0, 23) else clock().hour
+        hour =
+            if (!here && saved >= 0) state!!.getInt("hour").coerceIn(0, 23) else localClock().hour
         position = hour.toDouble()
         layout(state?.getInt("scroll") ?: 0)
         state
             ?.getString("panel")
             ?.takeIf { it.isNotBlank() }
             ?.let { open(it, state.getInt("panelScroll")) }
-        refresh()
+        if (state == null && !settings.getBoolean("placeChosen", false)) {
+            settings.edit().putBoolean("placeChosen", true).apply()
+            open("location")
+        }
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -169,63 +174,247 @@ class Lago : Activity() {
         out.putInt("panelScroll", panelScroll?.scrollY ?: 0)
     }
 
-    private fun refresh() {
-        if (fetching) return
-        fetching = true
-        retry = SystemClock.elapsedRealtime()
+    // A fix belongs to a single foreground refresh. Never mix the SP disk cache and a local result.
+    private val locator by lazy { Locator(this) }
+    private val names = Executors.newSingleThreadExecutor()
+    @Volatile private var request = 0L
+    private var needsRefresh = true
+    private var pausedAt = 0L
+    private var locating = false
+    private var placeError: String? = null
+    private var placeName = "São Paulo"
+    private var localResult = false
+    private lateinit var city: TextView
+    private lateinit var cityButton: LinearLayout
+    private val automatic
+        get() = settings.getBoolean("local", false)
+
+    private fun localClock() = ZonedDateTime.now(forecast.zone)
+
+    private fun allowed() =
+        checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun showPlace() {
+        val label = placeName
+        val room =
+            if (city.width > 0) city.width.toFloat()
+            else
+                (min(540, resources.configuration.screenWidthDp) *
+                    resources.displayMetrics.density - 2 * pad) * .53f - dp(25)
+        val baseSize = gridSize(if (compact) 28f else 33f)
+        val display = gridSize(23f)
+        fun fits(s: String, sz: Float) = city.paint.measureText(s) * sz / city.textSize <= room
+        val chosen = if (fits(label, baseSize)) baseSize else display
+        val safe =
+            label.all {
+                (it.code in 32..126 || it.code in 192..255) &&
+                    (city.paint.hasGlyph(it.toString()) || it == ' ')
+            }
+        val title =
+            when {
+                !localResult -> "São Paulo"
+                safe && fits(label, chosen) -> label
+                compact &&
+                    safe &&
+                    label.length <= 22 &&
+                    label.split(' ').all { fits(it, chosen) } -> label
+                else -> "Local atual"
+            }
+        if (city.textSize != chosen) city.setTextSize(TypedValue.COMPLEX_UNIT_PX, chosen)
+        if (city.text.toString() != title) city.text = title
+        cityButton.contentDescription = "$label. Escolher local da previsão"
+    }
+
+    private fun stopRequest() {
+        request++
+        locator.cancel()
+        fetching = false
+        locating = false
+    }
+
+    private fun choosePlace(useDevice: Boolean) {
+        stopRequest()
+        settings.edit().putBoolean("local", useDevice).putBoolean("placeChosen", true).apply()
+        placeError = null
+        if (!useDevice && localResult) {
+            offline = true
+            replaceWeather(load(), false)
+        }
+        needsRefresh = true
+        if (useDevice && !allowed()) {
+            requestPermissions(
+                arrayOf(
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                ),
+                101,
+            )
+        } else if (active) refresh()
+    }
+
+    override fun onRequestPermissionsResult(
+        code: Int,
+        permissions: Array<out String>,
+        results: IntArray,
+    ) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code != 101 || !automatic) return
+        needsRefresh = true
+        if (active && !fetching) refresh()
+    }
+
+    private fun valid(id: Long) = active && id == request && !isFinishing && !isDestroyed
+
+    private fun failed(message: String) {
+        fetching = false
+        locating = false
+        offline = true
+        placeError = message
         status()
-        pool.execute {
+    }
+
+    private fun refresh() {
+        if (fetching || !active) return
+        needsRefresh = false
+        val id = ++request
+        retry = SystemClock.elapsedRealtime()
+        fetching = true
+        locating = automatic
+        placeError = null
+        status()
+        if (!automatic) {
+            downloadFor(id, null)
+            return
+        }
+        if (!allowed()) {
+            if (localResult) replaceWeather(load(), false)
+            failed("Sem permissão · Escolher local")
+            return
+        }
+        locator.locate { fix ->
+            if (!valid(id)) return@locate
+            val point =
+                fix?.let {
+                    runCatching {
+                            Point(round(it.latitude * 100) / 100, round(it.longitude * 100) / 100)
+                        }
+                        .getOrNull()
+                }
+            if (point == null || !allowed()) failed("Local indisponível · Tentar de novo")
+            else {
+                locating = false
+                status()
+                downloadFor(id, point)
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun lookupName(id: Long, point: Point) {
+        val ctx = applicationContext
+        names.execute {
+            val label =
+                runCatching {
+                        if (
+                            !android.location.Geocoder.isPresent() ||
+                                !allowed() ||
+                                !automatic ||
+                                id != request
+                        )
+                            return@execute
+                        val address =
+                            android.location
+                                .Geocoder(ctx, BR)
+                                .getFromLocation(point.lat, point.lon, 1)
+                                ?.firstOrNull()
+                        (address?.locality ?: address?.subAdminArea)
+                            ?.removePrefix("Região Geográfica Imediata de ")
+                            ?.trim()
+                    }
+                    .getOrNull()
+            if (
+                !label.isNullOrBlank() &&
+                    label.length <= 75 &&
+                    label.all { it.isLetter() || it in " '-.’" }
+            )
+                handler.post {
+                    if (valid(id) && localResult && allowed()) {
+                        placeName = label
+                        showPlace()
+                    }
+                }
+        }
+    }
+
+    private fun downloadFor(id: Long, point: Point?) {
+        (if (point == null) pool else localPool).execute {
             val fresh =
                 runCatching {
-                        val raw = Weather.download()
-                        val now = clock()
-                        val f = Weather.parse(raw, now.toInstant())
-                        require(f.today(now.toLocalDate()) == 0)
-                        runCatching {
-                            val stream = cache.startWrite()
-                            try {
-                                stream.write((f.received.toString() + "\n" + raw).toByteArray())
-                                cache.finishWrite(stream)
-                            } catch (e: Exception) {
-                                cache.failWrite(stream)
-                                throw e
+                        if (request != id) return@execute
+                        if (point != null) require(allowed() && automatic)
+                        val raw = Weather.download(point)
+                        val f = Weather.parse(raw, Instant.now(), point)
+                        require(f.today(LocalDate.now(f.zone)) == 0)
+                        if (point == null)
+                            runCatching {
+                                val stream = cache.startWrite()
+                                try {
+                                    stream.write((f.received.toString() + "\n" + raw).toByteArray())
+                                    cache.finishWrite(stream)
+                                } catch (e: Exception) {
+                                    cache.failWrite(stream)
+                                    throw e
+                                }
                             }
-                        }
                         f
                     }
                     .getOrNull()
             handler.post {
-                if (!isDestroyed && !isFinishing) {
-                    fetching = false
-                    offline = fresh == null
-                    if (fresh != null) {
-                        val prior = day.date
-                        val now = clock()
-                        date = now.toLocalDate()
-                        forecast = fresh
-                        val i = days.indexOfFirst { it.date == prior }
-                        if (here || i < 0) {
-                            index = max(0, real())
-                            here = real() >= 0
-                            hour = now.hour
-                        } else index = i
-                        if (!dragging) seek(hour.toDouble(), true)
-                        read(true)
-                        week()
-                        if (panel.isNotEmpty() && panel != "settings")
-                            open(panel, panelScroll?.scrollY ?: 0)
-                    }
-                    status()
+                if (!valid(id)) return@post
+                if (point != null && !allowed()) {
+                    failed("Sem permissão · Escolher local")
+                    return@post
                 }
+                fetching = false
+                offline = fresh == null
+                if (fresh != null) {
+                    replaceWeather(fresh, point != null)
+                    if (point != null) lookupName(id, point)
+                } else if (point != null) failed("Previsão local indisponível · Tentar de novo")
+                status()
             }
         }
+    }
+
+    private fun replaceWeather(fresh: Forecast, local: Boolean) {
+        val prior = day.date
+        val changed = local != localResult || fresh.zone != forecast.zone
+        localResult = local
+        placeName = if (local) "Local atual" else "São Paulo"
+        showPlace()
+        forecast = fresh
+        val now = localClock()
+        date = now.toLocalDate()
+        val i = days.indexOfFirst { it.date == prior }
+        if (here || i < 0 || changed) {
+            index = max(0, real())
+            here = real() >= 0
+            hour = now.hour
+        } else index = i
+        if (!dragging) seek(hour.toDouble(), true)
+        read(true)
+        week()
+        if (panel in setOf("hours", "source", "dates")) open(panel, panelScroll?.scrollY ?: 0)
     }
 
     private val tick =
         object : Runnable {
             override fun run() {
                 if (!active) return
-                val now = clock()
+                val now = localClock()
                 val changed = date != now.toLocalDate()
                 date = now.toLocalDate()
                 if (here && !dragging) {
@@ -256,6 +445,14 @@ class Lago : Activity() {
         active = true
         val fresh = palette()
         if (colors.tone != fresh.tone || colors.dark != fresh.dark) repaint()
+        if (
+            needsRefresh ||
+                automatic &&
+                    (!allowed() ||
+                        placeError != null ||
+                        SystemClock.elapsedRealtime() - pausedAt > 60000L)
+        )
+            refresh()
         tick.run()
         art.update()
         week()
@@ -267,6 +464,10 @@ class Lago : Activity() {
 
     override fun onPause() {
         active = false
+        pausedAt = SystemClock.elapsedRealtime()
+        if (fetching) needsRefresh = true
+        stopRequest()
+        passage?.cancel()
         handler.removeCallbacks(tick)
         journey?.end()
         wheels.anim?.end()
@@ -275,7 +476,9 @@ class Lago : Activity() {
 
     override fun onDestroy() {
         sheet?.dismiss()
+        names.shutdownNow()
         pool.shutdownNow()
+        localPool.shutdownNow()
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -313,11 +516,53 @@ class Lago : Activity() {
         if (changed || !exact) read(false)
     }
 
+    private lateinit var shore: Shore
+    private lateinit var weekToggle: LinearLayout
+    private lateinit var weekArrow: Symbol
+    private var passage: ValueAnimator? = null
+
+    private fun weekOffset(): Int {
+        val limit = max(0, background.height - scroll.height)
+        return min(limit, max(0, shore.top - (if (wide) 0 else tabs.height)))
+    }
+
+    private fun onPassage(y: Int) {
+        if (!wide) tabs.translationY = max(0, y - tabs.top).toFloat()
+        val t = (y.toFloat() / max(1, weekOffset())).coerceIn(0f, 1f)
+        val back = t >= .70f
+        weekArrow.rotation = if (still()) (if (back) 180f else 0f) else 180f * t * t * (3 - 2 * t)
+        shore.move(t)
+        if (weekToggle.isSelected != back) {
+            weekToggle.isSelected = back
+            weekToggle.contentDescription =
+                if (back) "Sete dias. Voltar à previsão por hora" else "Sete dias. Ver a semana"
+        }
+    }
+
+    private fun glide(to: Int) {
+        passage?.cancel()
+        val start = scroll.scrollY
+        if (still() || to == start) {
+            scroll.scrollTo(0, to)
+            return
+        }
+        passage =
+            ValueAnimator.ofInt(start, to).apply {
+                duration =
+                    (320 + 160 * abs(start - to).toLong() / max(1, scroll.height)).coerceAtMost(
+                        570L
+                    )
+                interpolator = android.view.animation.PathInterpolator(.23f, .04f, .16f, 1f)
+                addUpdateListener { scroll.scrollTo(0, it.animatedValue as Int) }
+                start()
+            }
+    }
+
     private fun select(i: Int, h: Int, now: Boolean = false) {
         index = i
         pick(h.toDouble(), false, now)
         week()
-        if (still()) scroll.scrollTo(0, 0) else scroll.smoothScrollTo(0, 0)
+        glide(0)
     }
 
     private fun summary(now: ZonedDateTime): Pair<String, String> {
@@ -478,11 +723,13 @@ class Lago : Activity() {
         top.setBackgroundColor(ink)
         tabs.setBackgroundColor(ink)
         below.setBackgroundColor(ink)
+        shore.tint(ink)
         root.setBackgroundColor(sky)
         titleRow.setBackgroundColor(if (compact) sky else Color.TRANSPARENT)
     }
 
     private fun layout(offset: Int) {
+        passage?.cancel()
         colors = palette()
         val col = colors
         val frame = FrameLayout(this)
@@ -500,12 +747,24 @@ class Lago : Activity() {
         }
         val viewport = FrameLayout(this).apply { setBackgroundColor(col.paper) }
         safe.addView(viewport, FrameLayout.LayoutParams(MATCH, MATCH))
+        var viewportHeight = 0
         scroll =
-            ScrollView(this).apply {
-                isVerticalScrollBarEnabled = false
-                isFillViewport = true
-                overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            }
+            object : ScrollView(this@Lago) {
+                    override fun onMeasure(w: Int, h: Int) {
+                        viewportHeight = MeasureSpec.getSize(h)
+                        super.onMeasure(w, h)
+                    }
+
+                    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                        if (event.actionMasked == MotionEvent.ACTION_DOWN) passage?.cancel()
+                        return super.dispatchTouchEvent(event)
+                    }
+                }
+                .apply {
+                    isVerticalScrollBarEnabled = false
+                    isFillViewport = true
+                    overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+                }
         viewport.addView(
             scroll,
             FrameLayout.LayoutParams(
@@ -532,7 +791,15 @@ class Lago : Activity() {
                 isClickable = false
             }
         val lhs = titleRow.flex(row(true), 1.15f)
-        lhs.put(text("São Paulo", if (compact) 24 else 27, snow, 705)).isAccessibilityHeading = true
+        cityButton = lhs.put(row())
+        city = cityButton.flex(text("", if (compact) 22 else 26, snow, 705))
+        cityButton.put(Symbol(this, "v", snow), dp(23), dp(24))
+        cityButton.action { open("location") }
+        cityButton.isAccessibilityHeading = true
+        cityButton.addOnLayoutChangeListener { view, l, _, r, _, oldL, _, oldR, _ ->
+            if (view === cityButton && r - l != oldR - oldL) showPlace()
+        }
+        showPlace()
         cond =
             lhs.put(text("", if (compact) 13 else 15, snow, 480)).apply {
                 setPadding(0, dp(4), 0, 0)
@@ -556,7 +823,7 @@ class Lago : Activity() {
         extremes = text("", 13, col.hint, 550, Gravity.END or Gravity.CENTER_VERTICAL)
         home =
             text("Agora", 15, col.key, 650, Gravity.END or Gravity.CENTER_VERTICAL).apply {
-                action { select(real().coerceAtLeast(0), clock().hour, true) }
+                action { select(real().coerceAtLeast(0), localClock().hour, true) }
             }
         if (compact) {
             whenRow.put(extremes)
@@ -586,12 +853,43 @@ class Lago : Activity() {
         headline = info.put(text("", 17, snow, 635))
         detail = info.put(text("", 14, col.hint)).apply { setPadding(0, dp(4), 0, 0) }
         summaryView.put(Symbol(this, ">", col.hint), dp(33), dp(33))
-        warning = below.put(text("", 14, col.key, 620)).apply { action { refresh() } }
-        val list = right.put(row(true)).apply { inset(9, 14) }
+        warning =
+            below.put(text("", 14, col.key, 620)).apply {
+                action { if (automatic && !allowed()) open("location") else refresh() }
+            }
+        shore = right.put(Shore(this), MATCH, dp(35))
+        // Give short weeks the remaining viewport instead of cutting the bars at the top.
+        val list =
+            right
+                .put(
+                    object : LinearLayout(this@Lago) {
+                        override fun onMeasure(w: Int, h: Int) {
+                            super.onMeasure(w, h)
+                            val room = viewportHeight - tabs.measuredHeight - shore.measuredHeight
+                            if (!wide && measuredHeight < room)
+                                super.onMeasure(
+                                    w,
+                                    MeasureSpec.makeMeasureSpec(room, MeasureSpec.EXACTLY),
+                                )
+                        }
+                    }
+                )
+                .apply {
+                    orientation = LinearLayout.VERTICAL
+                    isBaselineAligned = false
+                    inset(0, 14)
+                }
         val heading = list.put(row())
-        heading.flex(text("Sete dias", 22, col.text, 665)).isAccessibilityHeading = true
+        weekToggle = heading.flex(row())
+        weekToggle.put(text("Sete dias", 22, col.text, 665), WRAP)
+        weekArrow = weekToggle.put(Symbol(this, "v", col.secondary), dp(35), dp(35))
+        weekToggle.isAccessibilityHeading = true
+        weekToggle.action("Sete dias. Ver a semana") {
+            glide(if (weekToggle.isSelected) 0 else weekOffset())
+        }
+
         heading.icon("Ajustes", col.text) { open("settings") }
-        log = list.put(row(true))
+        log = list.put(row(true), MATCH, WRAP, 1f)
         val footer = list.put(row())
         source = footer.flex(text("", 13, col.secondary)).apply { action { open("source") } }
         refreshBtn = footer.icon("Atualizar previsão", col.secondary) { refresh() }
@@ -608,8 +906,11 @@ class Lago : Activity() {
         )
         frame.requestApplyInsets()
         scroll.setOnScrollChangeListener { _, _, y, _, prev ->
-            if (!wide) tabs.translationY = max(0, y - tabs.top).toFloat()
+            onPassage(y)
             if (y < art.bottom && prev >= art.bottom) art.update()
+        }
+        background.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            onPassage(scroll.scrollY)
         }
         if (offset != 0) scroll.post { scroll.scrollTo(0, offset) }
     }
@@ -663,7 +964,7 @@ class Lago : Activity() {
     }
 
     private fun read(exact: Boolean) {
-        val now = clock()
+        val now = localClock()
         val d = day
         val o = d.hours[hour]
         val label = o.condition(hour < d.rise || hour >= d.set)
@@ -697,10 +998,17 @@ class Lago : Activity() {
             "Open-Meteo · " +
                 if (fetching) "Atualizando…" else (if (offline) "Cópia local · " else "") + stamp()
         refreshBtn.isEnabled = !fetching
-        warning.visibility = if (forecast.stale(clock())) View.VISIBLE else View.GONE
+        warning.visibility =
+            if (placeError != null || automatic && fetching || forecast.stale(localClock()))
+                View.VISIBLE
+            else View.GONE
         warning.isEnabled = !fetching
         warning.text =
             when {
+                placeError != null ->
+                    placeError + if (localResult) " · Última consulta" else " · São Paulo"
+                locating -> "Buscando localização…"
+                fetching && automatic -> "Consultando previsão local…"
                 fetching -> "Atualizando…"
                 real() < 0 -> "Previsão vencida (${stamp()}) · Atualizar"
                 else -> "Cópia de ${stamp()} · Atualizar"
@@ -740,7 +1048,7 @@ class Lago : Activity() {
             key.legend(if (mode == 1) "Total / %" else "Pico", .89f, end)
         }
         days.forEachIndexed { i, d ->
-            val cell = log.put(row(true))
+            val cell = log.put(row(true), MATCH, WRAP, 1f)
             val inner = cell.put(row()).apply { minimumHeight = dp(if (mode == 0) 53 else 67) }
             val selected = i == index
             val accent = if (selected) co.accent else co.text
@@ -818,6 +1126,7 @@ class Lago : Activity() {
     }
 
     private fun open(kind: String, offset: Int? = null) {
+        passage?.cancel()
         val previous = sheet
         val dialog = Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
         sheet = dialog
@@ -834,6 +1143,7 @@ class Lago : Activity() {
                 "hours" -> day.name(date, true)
                 "dates" -> "Escolher dia"
                 "settings" -> "Ajustes"
+                "location" -> "Local da previsão"
                 else -> "Dados da previsão"
             }
         val heading = content.put(row())
@@ -995,14 +1305,53 @@ class Lago : Activity() {
                         }
                     }
                 }
+                link("Local da previsão") { open("location") }
                 link("Dados da previsão") { open("source") }
             }
-            "source" -> {
-                note("São Paulo · Parque Ibirapuera")
+            "location" -> {
                 note(
-                    "Previsão horária do Open-Meteo, em horário de Brasília. Consulta em " +
+                    "A localização aproximada basta. O app só consulta sua posição enquanto está aberto."
+                )
+                note(
+                    "O Open-Meteo e o serviço de nomes de cidades do Android recebem a posição arredondada para duas casas decimais."
+                )
+                link("Usar minha localização") {
+                    dialog.dismiss()
+                    choosePlace(true)
+                }
+                link("Usar São Paulo") {
+                    dialog.dismiss()
+                    choosePlace(false)
+                }
+                if (automatic && !allowed())
+                    link("Permissões do app") {
+                        runCatching {
+                            startActivity(
+                                Intent(
+                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    android.net.Uri.parse("package:$packageName"),
+                                )
+                            )
+                        }
+                    }
+                if (automatic && allowed())
+                    link("Localização do Android") {
+                        runCatching {
+                            startActivity(
+                                Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                            )
+                        }
+                    }
+            }
+            "source" -> {
+                note(
+                    if (localResult) "$placeName · Localização do celular"
+                    else "São Paulo · Parque Ibirapuera"
+                )
+                note(
+                    "Previsão horária do Open-Meteo, no fuso ${forecast.zone.id.replace('_',' ')}. Consulta em " +
                         forecast.received
-                            .atZone(SP)
+                            .atZone(forecast.zone)
                             .format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm", BR)) +
                         "."
                 )
