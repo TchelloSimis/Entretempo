@@ -22,6 +22,14 @@ A previsão de onde você está, ilustrada pelo lago do Ibirapuera. Arraste a r�
 - Abra o resumo abaixo dos gráficos para ver os valores hora a hora. Na semana, a chance de chuva é a maior probabilidade horária do dia. O destaque de proteção solar começa em UV 3.
 - Toque na água e observe os visitantes do lago. Em **Ajustes**, ao lado de *Sete dias*, você pode pausar as animações, escolher a vegetação, mudar entre °C e °F ou usar as cores do Android.
 
+## Na margem
+
+O caminho do outro lado do lago é um atalho: toque nele entre as árvores para chamar alguém. No começo da cena, toque na pessoa ou no bicho que está chegando. Se preferir só observar, a cena segue sozinha. Arrastar na horizontal continua mudando a hora.
+
+Há também segredos. Em **Ajustes → No lago**, procure uma sequência de quatro toques. Repita o ritmo perto da borda inferior da água, dividindo a largura em três partes. Quando a água responder com três gotinhas douradas, espere o visitante atual sair. A pista muda depois de cada segredo concluído. Em **Movimento → Pausado** a cena fica parada e as pistas ficam ocultas.
+
+O lago guarda neste aparelho quais histórias e desfechos você já viu, para espaçar repetições e continuar a história de Bento em outras visitas. Esse histórico não inclui datas, horários ou localização e não é enviado a nenhum serviço.
+
 ## Dados e privacidade
 
 A localização é opcional. No modo local, o Android obtém uma posição com o app aberto, por GPS ou por outros provedores disponíveis. A permissão aproximada basta. Não há serviço de rastreamento em segundo plano. Para trocar o modo ou tentar de novo, toque no nome do local.

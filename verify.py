@@ -6,6 +6,6 @@ for name in assets:assert z.read(name)==pathlib.Path(name).read_bytes()
 code=b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
 for x in (b'android/webkit/WebView',b'evaluateJavascript',b'JavascriptInterface',b'org/mozilla/javascript',b'com/eclipsesource/v8'):
     assert x not in code,x
-for name in ('Lake','Cast','Lago','Spark','Weather','Stamp','Hours','Wheels','LakeView','Paints'):
+for name in ('Lake','Cast','Lago','Spark','Weather','Stamp','Hours','Wheels','LakeView','Paints','Director','Stage','Garden','Plumage','Lagoon','Promenade','Canopy','Breeze','Folklore'):
     assert ('Lcom/tchellosimis/entretempo/'+name+';').encode() in code,name
 print('Verified: native app classes, no web payload or WebView; assets',assets)

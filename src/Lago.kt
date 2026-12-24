@@ -143,6 +143,16 @@ class Lago : Activity() {
         super.onCreate(state)
         window.setDecorFitsSystemWindows(false)
         window.isNavigationBarContrastEnforced = false
+        val memory = getSharedPreferences("lake-visits", MODE_PRIVATE)
+        cast.host(
+            Director(
+                java.security.SecureRandom().nextInt(),
+                lakeBooks(),
+                memory.getString("history", "").orEmpty(),
+            ) { history ->
+                memory.edit().putString("history", history).apply()
+            }
+        )
         forecast = load()
         date = localClock().toLocalDate()
         mode = state?.getInt("mode")?.coerceIn(0, 2) ?: 0
@@ -443,6 +453,8 @@ class Lago : Activity() {
     override fun onResume() {
         super.onResume()
         active = true
+        if (pausedAt != 0L && SystemClock.elapsedRealtime() - pausedAt >= 60_000)
+            cast.program?.returnVisit()
         val fresh = palette()
         if (colors.tone != fresh.tone || colors.dark != fresh.dark) repaint()
         if (
@@ -1304,6 +1316,17 @@ class Lago : Activity() {
                             }
                         }
                     }
+                }
+                if (!still()) {
+                    body.put(text("No lago", 16, co.text, 665)).setPadding(0, dp(16), 0, dp(8))
+                    note(
+                        "Toque no caminho para chamar um visitante. Toque nele enquanto se aproxima para mudar a história."
+                    )
+                    val hint = cast.program?.hint().orEmpty()
+                    if (hint.isNotEmpty())
+                        note(
+                            "Uma pista: toque na água perto da borda de baixo, em sequência: $hint."
+                        )
                 }
                 link("Local da previsão") { open("location") }
                 link("Dados da previsão") { open("source") }

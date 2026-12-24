@@ -4,6 +4,34 @@ import kotlin.math.*
 
 /** One deterministic timeline per lake. Sprite runs are shared; poses are not. */
 class Cast(seed: Int) : Actors {
+    // The standalone actor layer is also used in the reference suite. Lago installs
+    // a program once, after loading the local history and before the first frame.
+    var program: Director? = null
+        private set
+    fun host(director: Director) { check(tick < 0); program = director }
+    private var saucerWaiting = false
+    private val occupied get() = program?.reserved == true || saucerWaiting
+
+    private fun launchSaucer() {
+        saucerWaiting = false
+        shipAt = t; side = if (x<120) -1 else 1; hold = t+10.2
+    }
+    private val frogCue: (Double, Double) -> Unit = { px, py -> visit("frog",px,py,true) }
+    private fun directFestival(d: Director) {
+        val hadShow=d.active
+        val waitingForThird = floor(view.hour)==21.0 && taps.isNotEmpty() && t-taps.first()<4
+        val clear=walker==null && event==null && bug==null && t-shipAt>=10.2 && t>=hold && sleep<.1 && !waitingForThird
+        if (floor(view.hour)!=21.0) saucerWaiting=false
+        if (saucerWaiting && clear && !hadShow) launchSaucer()
+        d.watch(t,view,night,clear && t-shipAt>=10.2 && !saucerWaiting,frogCue)
+        if(hadShow && !d.active) {
+            nextFly=max(nextFly,t+2.0)
+            if(d.yieldToClassic(t)) encore=t+.32
+        }
+        if(d.active && t>hold && t-bath>2.5) {
+            when(d.reaction()){1->answer();2->flap()}
+        }
+    }
     private class Run(val key: Char, val x: Int, val y: Int, val width: Int)
 
     private companion object {
@@ -601,7 +629,7 @@ class Cast(seed: Int) : Actors {
     fun scene(): String? = event?.kind
 
     private fun visit(kind: String, px: Double, py: Double, user: Boolean = false): Boolean {
-        if (tick<0 || view.still || t-shipAt<10.2 || event!=null || walker!=null) return false
+        if (tick<0 || view.still || t-shipAt<10.2 || event!=null || walker!=null || occupied) return false
         if (!user && (bug!=null || t<hold)) return false
         val d = if (px<120) 1 else -1
         val ax = if (kind=="boat") (x+dir*30).coerceIn(52.0,188.0) else px.coerceIn(15.0,224.0)
@@ -623,6 +651,14 @@ class Cast(seed: Int) : Actors {
 
     fun explore(px: Double, py: Double): Boolean {
         if (tick<0 || view.still || t-shipAt<10.2) return false
+        val d=program
+        if (d!=null && (event==null || py>=201)) {
+            val before=d.branch
+            if (d.touch(px,py,t)) {
+                if (d.active && before<2 && d.branch>=2 && t-bath>2.1) answer()
+                return true
+            }
+        }
         val e = event
         if (e!=null) {
             val u = t-e.start
@@ -674,7 +710,7 @@ class Cast(seed: Int) : Actors {
                 encore = t+12+random()*14
                 nextFly = max(nextFly,t+6); nextWalk = max(nextWalk,t+8); rainWait = max(rainWait,t+7)
             }
-        } else if (t>encore && bug==null && walker==null && t-shipAt>12 && t>hold) {
+        } else if ((program?.yieldToClassic(t) != false) && t>encore && bug==null && walker==null && t-shipAt>12 && t>hold) {
             val choices = when {
                 wet>.17 -> listOf("frog","boat")
                 night -> listOf("owl","frog","capy","boat")
@@ -697,6 +733,7 @@ class Cast(seed: Int) : Actors {
     private fun dip() { beat = -10.0; quackAt = -10.0; bath = t; hold = max(hold,t+2.85); splash = t+1.98 }
 
     fun tap(px: Double, py: Double): Boolean {
+        if (program?.active==true && !view.still && py>=201.0 && py<222.0) return false
         if (tick<0 || px<0 || px>239 || py<70 || py>213 || pose.x !in -7..246) return false
         val dx = (px-pose.x)/17
         val dy = (py-pose.y+pose.lift+7)/13
@@ -705,8 +742,11 @@ class Cast(seed: Int) : Actors {
         flee()
         wake = t; nextRest = t+10+random()*13
         taps.removeAll { t-it>=4 }; taps.add(t)
-        if (taps.size==3 && floor(view.hour)==21.0 && event==null) {
-            shipAt = t; side = if (x<120) -1 else 1; hold = t+10.2
+        if (taps.size==3 && floor(view.hour)==21.0 && (program!=null || event==null)) {
+            if (program!=null && (occupied || event!=null || walker!=null || bug!=null)) {
+                saucerWaiting=true
+                answer()
+            } else launchSaucer()
         } else if (t-bath>2.1) {
             when (taps.size) { 1 -> answer(); 2 -> flap(); else -> dip() }
         }
@@ -717,7 +757,7 @@ class Cast(seed: Int) : Actors {
 
     private fun insect() {
         val b = bug ?: run {
-            if (event!=null || t<nextFly || wet>.11 || t<hold || t-turning<1.1 || abs(x-120)>65 || sleep>0) return
+            if (occupied || program!=null && walker!=null || event!=null || t<nextFly || wet>.11 || t<hold || t-turning<1.1 || abs(x-120)>65 || sleep>0) return
             val start = if (dir==1) 248.0 else -8.0
             Bug(start,t,night,abs(x-start)/36+1.3).also { bug = it }
         }
@@ -749,7 +789,7 @@ class Cast(seed: Int) : Actors {
 
     private fun advanceWalker() {
         val w = walker ?: run {
-            if (event!=null || t-shipAt<10.2 || (t<nextWalk && (wet<.17 || t<rainWait))) return
+            if (occupied || program!=null && bug!=null || event!=null || t-shipAt<10.2 || (t<nextWalk && (wet<.17 || t<rainWait))) return
             Walker(if (x>120) -1 else 1,wet>.12).also { walker = it }
         }
         val d = w.dir
@@ -784,9 +824,10 @@ class Cast(seed: Int) : Actors {
         wet += (view.rain-wet)*.07
         if (t>nextBlink+.15) nextBlink = t+2+random()*5
         val shipTime = t-shipAt
+        program?.let { directFestival(it) }
         direct(); advanceWalker(); insect()
         val near = bug?.let { it.departure<0 && t-it.t0>it.duration-1.3 } == true
-        if (event==null && t>nextRest && bug==null && t>hold && abs(x-120)<76 && t-turning>1.2) {
+        if (!occupied && event==null && t>nextRest && bug==null && t>hold && abs(x-120)<76 && t-turning>1.2) {
             nextRest = t+16+random()*14
             if (wet>.16) flap()
             else if (night || (view.season==3 && random()<.65)) {
@@ -794,7 +835,10 @@ class Cast(seed: Int) : Actors {
             } else dip()
         }
         sleep = clamp(sleep+(if (t<wake) dt*1.4 else -dt*2.7))
-        val sailing = t>=hold && !near && t-turning>1.2
+        val guest = program
+        val watching = guest!=null && guest.active && abs(guest.targetX-x)<42 &&
+            abs(guest.targetY-186)<88 && guest.progress in 0.26..0.76
+        val sailing = t>=hold && !near && !watching && t-turning>1.2
         val edge = 120-dir*(x-120)
         if (sailing && edge<boundary) {
             turning = t; flipAt = tick+18; turns++
@@ -817,7 +861,7 @@ class Cast(seed: Int) : Actors {
         val facing = if (shipTime>7.7) max(asking,arc(shipTime,8.0,8.4,9.2,9.8)) else 0.0
         val wanted = if (turn>1.25 && b>2.3 && f>1.3 && !near) facing else 0.0
         look += (wanted-look).coerceIn(-.14,.14)
-        tilt += (max(if (near) 1.0 else 0.0,nearShip)-tilt).coerceIn(-.12,.12)
+        tilt += (max(if (near || watching) 1.0 else 0.0,nearShip)-tilt).coerceIn(-.12,.12)
         val flight = arc(shipTime,2.92,4.0,6.45,7.08)
         pose.lift = rnd(flight*(15+1.2*cos(shipTime*5)))
         if (shipTime>=7.08 && shipTime-dt<7.08) splash = t
@@ -848,7 +892,12 @@ class Cast(seed: Int) : Actors {
         walker?.let { walk(it) }
         event?.let { bankScene(it) }
         if (t-shipAt<10.2) saucer(t-shipAt)
-        duck()
+        // Draw the near shallows over the duck, the far shore behind it.
+        val guest=program
+        val foreground=guest!=null && guest.active && guest.targetY>196.0
+        if (foreground) duck()
+        guest?.draw(pixels,v,p,night,t,pose.x.toDouble(),pose.y.toDouble())
+        if (!foreground) duck()
         bug?.let { visitor(it) }
     }
 }

@@ -19,7 +19,7 @@ bash check-scene.sh
 
 `bootstrap.py` baixa e confere as dependências da Maven Central. Por padrão elas ficam em `~/.cache/entretempo/kotlin-2.1.21`. A biblioteca `org.json` da JVM é exclusiva dos testes. O app usa a implementação do Android.
 
-Os testes rodam com os dados incluídos. Para testar também a consulta ao Open-Meteo, execute `bash check-weather.sh live`. A suíte visual compara as cores e poses com referências fixas, sem precisar de um navegador. Isso não substitui testar a interface em um aparelho.
+Os testes rodam com os dados incluídos. Para testar também a consulta ao Open-Meteo, execute `bash check-weather.sh live`. A suíte visual compara as cores e poses com referências fixas, sem precisar de um navegador. O teste de histórias compara os quadros de cada desfecho, a abertura antes da intervenção, a área protegida do cabeçalho, os gestos secretos e a retomada em outra visita. Isso não substitui a revisão artística ou o teste da interface em um aparelho.
 
 ## Assinatura local
 
@@ -37,7 +37,7 @@ Em sessões posteriores, defina `ENTRE_KEY` com o caminho existente em vez de ge
 
 ```bash
 bash build.sh
-python3 verify.py ../Entretempo-20.2.apk
+python3 verify.py ../Entretempo-21.apk
 ```
 
-A saída é `../Entretempo-20.2.apk`. O script verifica alinhamento, assinatura, classes e recursos. O pacote é `com.tchellosimis.entretempo`, com API mínima 31 e alvo 36. Na publicação do GitHub, o arquivo recebe o nome `Entretempo.apk`.
+A saída é `../Entretempo-21.apk`. O script verifica alinhamento, assinatura, classes e recursos. O pacote é `com.tchellosimis.entretempo`, com API mínima 31 e alvo 36. Na publicação do GitHub, o arquivo recebe o nome `Entretempo.apk`.
