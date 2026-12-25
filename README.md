@@ -24,7 +24,7 @@ A previsão de onde você está, ilustrada pelo lago do Ibirapuera. Arraste a r�
 
 ## Na margem
 
-O caminho do outro lado do lago é um atalho: toque nele entre as árvores para chamar alguém. No começo da cena, toque na pessoa ou no bicho que está chegando. Se preferir só observar, a cena segue sozinha. Arrastar na horizontal continua mudando a hora.
+O caminho do outro lado do lago é um atalho: toque nele entre as árvores para chamar alguém. No começo da cena, toque na pessoa ou no bicho que está chegando. Pode só observar ou intervir. O começo é igual, mas o gesto pode mudar o rumo da história. Espere o visitante sair de trás das folhas para tocar nele. Arrastar na horizontal continua mudando a hora.
 
 Há também segredos. Em **Ajustes → No lago**, procure uma sequência de quatro toques. Repita o ritmo perto da borda inferior da água, dividindo a largura em três partes. Quando a água responder com três gotinhas douradas, espere o visitante atual sair. A pista muda depois de cada segredo concluído. Em **Movimento → Pausado** a cena fica parada e as pistas ficam ocultas.
 
