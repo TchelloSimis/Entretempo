@@ -11,8 +11,8 @@ private val scenes=listOf(
     Scene(37.3,6.5,"2026-09-01",3,.12,false,5.8,18.4,.3,tone),
     Scene(5.8,18.0,"2026-04-01",2,0.0,true,6.0,18.0,.55,tone)
 )
-// Local raster references for the 0.20 skyline and reflected shore.
-private val crc=listOf(0x48c4b601L,0xf77427e0L,0xad45271eL,0xf472c305L)
+// Local raster references for the 0.22 foliage and reflected shore.
+private val crc=listOf(0xc5e7c21cL,0x6d1f0f87L,0x324cbb23L,0x1625e7f3L)
 private val palettes=listOf(
 "0c3451 206e96 76c3c8 ffe6ac 73aeb6 4988a0 284f68 133448 195455 6c978c 5194a7 163f50 9dc0b0 b1dbd0 fff5d6 ffce64 e75337 0e2231",
 "0c182a 172847 354b6b 5d6a8c 334664 1f3653 172940 112236 153145 516678 365472 122238 758a98 97c2d1 faeec2 f6bc73 eb8162 0f1e2f",

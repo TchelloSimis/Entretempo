@@ -56,6 +56,19 @@ class Stage {
 
     private var flip = false
     private lateinit var image: IntArray
+    // Only the interactive stage needs a coverage mask. Keep the mask of the
+    // actually presented guest, not the ambient pixels or a companion's bounds.
+    internal var coverage: java.util.BitSet? = null
+    internal fun coveredAtFocus(lake: Lake?): Boolean {
+        val mask = coverage ?: return false
+        if (!targetX.isFinite() || !targetY.isFinite()) return false
+        val x = r(targetX)
+        val y = r(targetY)
+        var n = 0
+        for (j in max(70,y-7)..min(221,y+7)) for (i in max(0,x-7)..min(239,x+7))
+            if (mask[j*240+i] && lake?.behindLeaves(i.toDouble(),j.toDouble()) != true && ++n>=4) return true
+        return false
+    }
     private val colors = IntArray(128)
     private val cache = HashMap<String, Sprite>()
 
@@ -111,6 +124,7 @@ class Stage {
         dy: Double = 187.0,
     ): Stage {
         image = pixels
+        coverage?.clear()
         v = scene
         p = palette
         night = dark
@@ -146,8 +160,11 @@ class Stage {
     private fun r(x: Number) = floor(x.toDouble() + .5).toInt()
 
     private fun put(x: Int, y: Int, color: Int) {
-        if (x in 0..239 && y in 70..233 && color != 0)
-            image[y * 240 + if (flip) 239 - x else x] = color
+        if (image.isNotEmpty() && x in 0..239 && y in 70..233 && color != 0) {
+            val slot = y * 240 + if (flip) 239 - x else x
+            image[slot] = color
+            coverage?.set(slot)
+        }
     }
 
     fun dot(x: Number, y: Number, c: Char) = put(r(x), r(y), colors[c.code])

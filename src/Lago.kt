@@ -476,6 +476,7 @@ class Lago : Activity() {
 
     override fun onPause() {
         active = false
+        art.suspendClock()
         pausedAt = SystemClock.elapsedRealtime()
         if (fetching) needsRefresh = true
         stopRequest()
@@ -919,7 +920,8 @@ class Lago : Activity() {
         frame.requestApplyInsets()
         scroll.setOnScrollChangeListener { _, _, y, _, prev ->
             onPassage(y)
-            if (y < art.bottom && prev >= art.bottom) art.update()
+            if (y >= art.bottom) art.suspendClock()
+            else if (prev >= art.bottom) art.update()
         }
         background.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             onPassage(scroll.scrollY)
@@ -1142,6 +1144,7 @@ class Lago : Activity() {
         val previous = sheet
         val dialog = Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
         sheet = dialog
+        art.suspendClock()
         panel = kind
         previous?.dismiss()
         val co = colors

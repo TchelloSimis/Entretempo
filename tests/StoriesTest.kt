@@ -190,6 +190,7 @@ private fun visits(books: List<Book>) {
     check(!actor.explore(173.0, 212.0))
     check(d.save() == "1|")
     val seen = mutableListOf<String>()
+    var previous: Director.Entry? = null
     for (i in 1..3600) {
         val s =
             day.copy(
@@ -200,7 +201,8 @@ private fun visits(books: List<Book>) {
         actor.draw(px, s, palette, s.hour > 18)
         check(actor.scene() == null || !d.active)
         if (i % 190 == 0 && !d.active) actor.explore(120.0, 146.0)
-        if (d.active && seen.lastOrNull() != d.current!!.key) seen.add(d.current!!.key)
+        if (d.active && previous !== d.current) seen.add(d.current!!.key)
+        previous = d.current
     }
     check(seen.size >= 10 && seen.toSet().size >= 10)
     check(Director(0, books, d.save()).save() == d.save())
@@ -268,6 +270,35 @@ private fun continuity(books: List<Book>) {
     )
 }
 
+// Rehydrate local state on every encounter: a visit counter in memory alone
+// cannot keep a frequent short-session user from seeing the same face again.
+private fun departures(books: List<Book>) {
+    var worst = 0
+    var close = 0
+    var total = 0
+    for (seed in 1..10) {
+        var saved = ""
+        val recent = ArrayList<Director.Entry>()
+        repeat(60) { i ->
+            val d = Director(100*seed+i, books, saved)
+            d.watch(5.0,day,false,true) { _, _ -> }
+            val e = d.current!!
+            if (e.tale.habitat != "chapter") {
+                check(recent.takeLast(6).none { it.key == e.key })
+                if (recent.takeLast(3).any { it.tale.lead == e.tale.lead }) close++
+                total++
+            }
+            recent.add(e)
+            d.watch(6.0+e.tale.seconds,day,false,false) { _, _ -> }
+            check(e.count>=1)
+            saved = d.save()
+        }
+        worst = max(worst,recent.zipWithNext().count { (x,y) -> x.group==y.group })
+    }
+    println("Short visits: $close/$total regular leads repeated within three, worst $worst consecutive book pairs")
+    check(close==0 && worst==0)
+}
+
 fun main(args: Array<String>) {
     val books = lakeBooks()
     val strict = args.firstOrNull() != "audit"
@@ -276,5 +307,6 @@ fun main(args: Array<String>) {
         secrets(books)
         visits(books)
         continuity(books)
+        departures(books)
     }
 }

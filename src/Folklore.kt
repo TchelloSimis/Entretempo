@@ -15,61 +15,61 @@ object Folklore : Book {
     private const val ANTA = "Bruma, anta de asas"
 
     override val tales: List<Tale> = listOf(
-        Tale("Vento de lado", SACI, "Uma rajada leva o gorro e o Saci vai atrás aos pulos.",
-            listOf("Pula até entrar de novo no gorro", "Corre de gorro na mão", "O gorro o ergue pela aba", "Deixa um passarinho levar o gorro"), "dry"),
-        Tale("Faxina do vento", SACI, "As folhas secas se enroscam no pé do Saci e ele ensaia um redemoinho.",
-            listOf("Sopra as folhas para as copas", "Vai embora no meio do rodamoinho", "Empilha as folhas na cabeça", "Pula a fileira de folhas que volta contra o vento"), "autumn", seconds = 15.0),
-        Tale("A sombra de uma perna só", SACI, "A sombra do Saci se estica na pista, levanta e resolve brincar sozinha.",
-            listOf("Vira lebre e ganha a corrida", "Cria asas e vai para as árvores", "Vira peixe e mergulha", "Aprende a pular de um pé só com o dono"), secret = true, seconds = 16.0),
+        Tale("Vento de lado", SACI, "Uma rajada leva o gorro do Saci. Ele mede a distância e toma impulso.",
+            listOf("Enfia a cabeça no gorro em pleno salto", "Apanha o gorro pela aba e leva na mão", "O gorro infla e carrega o Saci pela mão", "Um passarinho arrebata o gorro pelo bico"), "dry"),
+        Tale("Faxina do vento", SACI, "O Saci pisa num monte de folhas secas e torce o pé para fazer vento.",
+            listOf("Espalha as folhas por cima das copas", "O redemoinho o tira do chão", "Faz um cocar de folhas no gorro", "Salta por cima da onda de folhas que volta"), "autumn", seconds = 15.0),
+        Tale("A sombra de uma perna só", SACI, "O Saci estica a perna. A sombra fica de pé e experimenta outros jeitos de ir embora.",
+            listOf("Cria orelhas de lebre e ganha a corrida", "Abre as asas e sobe acima das copas", "Cria barbatanas e pula no lago", "Repete os pulos do Saci com um passo de atraso"), secret = true, seconds = 16.0),
 
-        Tale("O pente no fundo", IARA, "O pente escapa do cabelo de Iara e um dourado vem buscá-lo.",
-            listOf("O peixe joga o pente de volta ao cabelo", "Iara pega o pente e penteia o peixe", "O peixe leva o pente como coroa", "Iara mergulha atrás do pente e o peixe salta livre")),
-        Tale("Primeira travessia", IARA, "Um filhote ilhado numa folha vê Iara chegar por baixo dela.",
-            listOf("O passarinho alça voo com o impulso da folha", "Iara empurra a balsa até a margem", "O filhote cruza no cabelo de Iara", "Uma coluna de água dá altura ao primeiro voo"), "spring", seconds = 15.0),
-        Tale("Lua de puxar", IARA, "Iara pesca pelo fio uma lua que ficou presa no fundo.",
-            listOf("Prende a lua junto à flor do cabelo", "Embarca na lua deitada", "Solta a lua por cima dos prédios", "Um dourado salta e puxa a lua de volta para o lago"), secret = true, seconds = 17.0),
+        Tale("O pente no fundo", IARA, "O pente escapa do cabelo de Iara. Um dourado sobe com ele na testa.",
+            listOf("O dourado catapulta o pente até o cabelo", "Iara esfrega o pente nas escamas do peixe", "O dourado desfila de coroa", "Iara mergulha com o pente e o peixe salta por cima")),
+        Tale("Primeira travessia", IARA, "Uma folha com um filhote vem à deriva. Iara põe a mão sob a borda.",
+            listOf("A folha dá impulso ao primeiro voo", "Iara nada empurrando a balsa", "O filhote troca a folha pelo cabelo de Iara", "A folha sobe num repuxo e o filhote decola"), "spring", seconds = 15.0),
+        Tale("O fio do aguapé", IARA, "Iara puxa um talo do fundo. As flores se abrem uma a uma, fora da água.",
+            listOf("Trança o colar de flores no cabelo", "Nada arrastando uma grinalda de aguapés", "Puxa as duas pontas e um dourado salta pelo arco", "Um dourado morde a ponta e desmancha o cordão"), secret = true, seconds = 17.0),
 
-        Tale("Linha de pesca", LUA, "O carretel de Dona Alva cai da agulha e a linha chega até o lago.",
-            listOf("Recolhe o carretel com um peixe de carona", "O peso do carretel faz a agulha pousar", "Usa a linha para rebocar um barco de papel", "O carretel dá uma volta por cima da agulha e volta ao colo"), "dusk", seconds = 16.0),
-        Tale("Bainha da lua", LUA, "A cerzideira encontra duas meias-luas soltas e passa a linha pelas pontas.",
-            listOf("Fecha a lua e a manda de volta ao céu", "Faz um par de asas para a agulha", "Desce as duas luas como barquinhos", "Costura as luas numa corrente a reboque"), "night", seconds = 16.0),
-        Tale("Papel de nuvem", LUA, "Dona Alva enfia a agulha numa nuvem baixa e dobra o tecido branco.",
-            listOf("Solta um avião de papel", "Põe um barquinho no lago", "Empina uma pipa de retalhos", "Abre as dobras de uma mariposa"), secret = true, seconds = 15.0),
+        Tale("Linha de pesca", LUA, "Dona Alva perde o carretel e a linha se estica até o lago.",
+            listOf("Iça um peixe que solta a linha lá no alto", "O peso do carretel faz a agulha raspar na água", "O carretel engata num barco de papel e puxa o barco", "Dá um puxão e o carretel faz a volta por cima dela"), "dusk", seconds = 16.0),
+        Tale("Bainha da lua", LUA, "Dona Alva fisga duas meias-luas com um fio de ouro.",
+            listOf("Emenda as metades ponto a ponto e solta uma lua cheia", "Costura as duas pontas na agulha, como asas", "Une as pontas num pingente que balança sob a agulha", "Puxa as luas em fila, uma presa à outra"), "night", seconds = 16.0),
+        Tale("Papel de nuvem", LUA, "A agulha de Dona Alva fura uma nuvem e a franze em pregas.",
+            listOf("O vinco se abre num avião de papel", "Solta um barquinho que pousa no lago", "Empina uma pipa de retalhos", "Das pregas sai uma mariposa"), secret = true, seconds = 15.0),
 
-        Tale("Novelo em fuga", GATO, "Breu persegue um novelo que se desenrola sozinho pela pista.",
-            listOf("Dá uma patada e dispara atrás da bola", "Rebobina o fio com a cauda", "Leva o novelo entre os dentes", "Salta corda com o fio esticado")),
-        Tale("O ratinho da cauda", GATO, "A pontinha da cauda do gato ganha orelhas e foge pelo chão.",
-            listOf("O rato vai na frente e o gato vai atrás", "O rato dá a volta e passa a perseguir o gato", "O rato pula no lombo do gato", "A cauda fisga o rato de volta"), "dusk"),
-        Tale("Pesca de sombra", GATO, "Um peixe escuro sai do lago e o gato estende a cauda como vara.",
-            listOf("O peixe puxa o gato para um mergulho", "O gato lança o peixe de volta ao lago", "O peixe segue a cauda aos saltos", "O gato salta por cima do peixe e ambos trocam de margem"), secret = true, seconds = 15.0),
+        Tale("Novelo em fuga", GATO, "Breu se agacha para dar o bote num novelo que vem rolando.",
+            listOf("Dá uma patada e dispara atrás da bola", "Fisga o novelo na ponta da cauda", "Leva o novelo entre os dentes", "O novelo passa por baixo de Breu e desenrola um tapete")),
+        Tale("O ratinho da cauda", GATO, "A pontinha da cauda de Breu ganha orelhas e foge pelo chão.",
+            listOf("O rato vai na frente e o gato vai atrás", "O rato dá a volta e passa a perseguir o gato", "O rato pula no lombo do gato", "O gato pesca o rato de volta com a cauda"), "dusk"),
+        Tale("Isca de bigodes", GATO, "Breu põe a ponta da cauda na água. Um peixe vem beliscar a isca.",
+            listOf("O peixe puxa o gato para um mergulho", "O gato lança o peixe de volta ao lago", "O peixe segue a cauda aos saltos", "O gato salta por cima do peixe e cada um vai para um lado"), secret = true, seconds = 15.0),
 
-        Tale("Brasa molhada", COBRA, "A ponta da cauda do Boitatá bate na água e esfria.",
-            listOf("Encosta o focinho na cauda para reacendê-la", "O calor corre da cabeça até a ponta", "A brasa fria cai e um peixe a recolhe", "A cauda molhada puxa o corpo inteiro para o banho"), "rain", seconds = 14.0),
-        Tale("Chocadeira de passagem", COBRA, "O Boitatá se enrosca em volta de um ovo que rola na pista.",
-            listOf("O filhote voa por conta própria", "O filhote se instala na testa quente", "A meia casca vira barco para o filhote", "A ave aprende a saltar de uma curva à outra"), seconds = 16.0),
-        Tale("A ponte respira", COBRA, "Um barco de papel esbarra numa cobra de fogo atravessada no lago.",
-            listOf("A cobra se arqueia e deixa o barco passar", "A cobra afunda para dar passagem", "Uma onda do corpo lança o barco aos ares", "A cobra leva o barco na cabeça"), secret = true, seconds = 16.0),
+        Tale("Brasa molhada", COBRA, "A ponta da cauda do Boitatá bate na água. A luz se apaga escama por escama.",
+            listOf("Sopra a brasa de perto e a chama volta pela cauda", "Uma labareda corre da cabeça até a ponta", "A brasa fria se solta e um peixe a recolhe", "A cauda encharcada arrasta a cobra inteira para o banho"), "rain", seconds = 14.0),
+        Tale("Chocadeira de passagem", COBRA, "O Boitatá enrola o corpo em volta de um ovo que vem rolando. A casca racha.",
+            listOf("O filhote bate as asas e voa", "O filhote pousa na testa quente", "A meia casca vira barco para o filhote", "A ave aprende a pular no dorso ondulado"), seconds = 16.0),
+        Tale("A ponte respira", COBRA, "A proa de um barco de papel esbarra na cauda do Boitatá.",
+            listOf("O corpo vira ponte e o barco passa por baixo", "A cobra mergulha para dar passagem", "Uma onda do corpo lança o barco pelos ares", "O barco sobe pela cauda até a cabeça"), secret = true, seconds = 16.0),
 
-        Tale("Pegadas ao contrário", MATA, "O Curupira olha para trás e vê nascerem plantas onde pisou.",
-            listOf("Os brotos dão flores que o vento carrega", "Os brotos andam atrás dele", "Volta e recolhe os brotos num buquê", "Os brotos crescem e se curvam em reverência"), "spring", seconds = 17.0),
-        Tale("Bolota teimosa", MATA, "Uma semente grande rola contra os pés virados do Curupira.",
-            listOf("Chuta a semente de calcanhar", "Carrega a semente que germina na mão", "A semente flutua até a outra margem", "Sobe na semente e vai rolando")),
-        Tale("Ipê de mudança", MATA, "O Curupira arranca uma muda do caminho e as raízes começam a andar.",
-            listOf("A árvore florida segue o guardião", "O guardião se senta num galho e pega carona", "A copa vira uma vela e as raízes navegam", "O ipê se abaixa e um passarinho sai dos galhos"), secret = true, seconds = 18.0),
+        Tale("Pegadas ao contrário", MATA, "O Curupira volta o rosto e vê brotar uma planta de cada pegada.",
+            listOf("O vento leva as flores dos brotos", "Os brotos o seguem aos pulos", "Refaz os passos e colhe um buquê", "Os brotos crescem e fazem uma reverência"), "spring", seconds = 17.0),
+        Tale("Bolota teimosa", MATA, "Uma semente grande rola até os pés virados do Curupira.",
+            listOf("Chuta a semente de calcanhar", "Carrega a semente que germina na mão", "Desvia a semente para o lago e ela segue boiando", "Sobe na semente e corre em cima dela")),
+        Tale("Ipê de mudança", MATA, "Uma muda vem andando de ré. O Curupira a ergue pelas raízes e ela estica os galhos.",
+            listOf("O ipê florido segue o guardião", "O guardião se senta num galho e pega carona", "A copa vira vela e as raízes navegam", "O ipê se abaixa e um passarinho sai dos galhos"), secret = true, seconds = 18.0),
 
-        Tale("Farol de bolso", CASA, "Uma mariposa pousa no farol do caramujo e a janela escurece.",
-            listOf("A mariposa levanta voo e a luz volta", "A mariposa acende e segue à frente", "O caramujo mergulha e a mariposa espera a volta da luz", "Uma antena dá carona à mariposa"), "night", seconds = 15.0),
-        Tale("Chuva no farol", CASA, "Uma nuvenzinha insiste em chover bem em cima do farol.",
-            listOf("O caramujo sai de baixo e a chuva cai no lago", "A chuva faz nascer uma planta no telhado", "A nuvem desce para lavar a janela", "O caramujo leva a nuvem amarrada à antena"), "rain"),
+        Tale("Farol de bolso", CASA, "Uma mariposa pousa no vidro do farol e apaga o reflexo na água.",
+            listOf("A mariposa levanta voo e a luz volta", "A mariposa rouba a luz e guia o caramujo", "O caramujo mergulha e a mariposa espera o farol voltar", "Uma antena dá carona à mariposa"), "night", seconds = 15.0),
+        Tale("Chuva no farol", CASA, "Uma nuvenzinha encharca o telhado do Faroleiro.",
+            listOf("O caramujo sai de baixo e a chuva cai no lago", "Nasce uma planta entre as telhas", "A nuvem desce para esfregar a janela", "A antena fisga a nuvem por um fio de chuva"), "rain"),
         Tale("A casa dos fundos", CASA, "Uma portinha se abre na concha e uma casa menor desce uma rampa até a água.",
-            listOf("A casinha ganha asas e voa", "O caramujo reboca a casa flutuante", "A casa volta pela rampa e a porta se fecha", "A casa navega com uma vela de folha"), secret = true, seconds = 18.0),
+            listOf("A casinha abre as asas e voa", "O caramujo reboca a casa flutuante", "A casa volta pela rampa e a porta se fecha", "A casa navega com uma vela de folha"), secret = true, seconds = 18.0),
 
-        Tale("Espirro de ipê", ANTA, "Bruma cheira uma flor de ipê que vinha voando e espirra.",
-            listOf("O sopro devolve a flor à copa", "A flor cai no lago e é recolhida por um peixe", "A flor se prende atrás da orelha", "As pétalas se separam e saem voando")),
-        Tale("Pena emprestada", ANTA, "Uma ave deixa cair uma pena e Bruma a apara com o focinho.",
-            listOf("Entrega a pena em pleno voo", "Leva a pena como bigode", "Faz cócegas na ave que dormiu no chão", "Pousa a pena na água e o pássaro vai buscá-la"), "dawn", seconds = 15.0),
-        Tale("Escada de neblina", ANTA, "Cansada de bater as asas, Bruma pousa numa nuvem que cede sob seu peso.",
-            listOf("A nuvem vira trampolim", "A nuvem a leva dormindo", "As patas espremem chuva e a anta vai a pé", "A nuvem se parte em dois degraus para a decolagem"), seconds = 15.0)
+        Tale("Cata-vento de ipê", ANTA, "Bruma sopra num ramo de ipê preso ao focinho. As flores começam a girar.",
+            listOf("Solta a hélice de flores por cima das árvores", "O ramo cai na água e um peixe o leva", "O cata-vento puxa Bruma, de asas recolhidas", "As flores se desprendem em leque")),
+        Tale("Pena emprestada", ANTA, "Uma ave perde uma pena e Bruma a apara com o focinho.",
+            listOf("Devolve a pena no ar, direto ao bico", "Fica com a pena de bigode", "Faz cócegas na ave que pousou na pista", "Deixa a pena no lago e a ave desce para apanhá-la"), "dawn", seconds = 15.0),
+        Tale("Escada de neblina", ANTA, "Bruma firma as patas numa nuvem baixa. A neblina se amassa sob o peso.",
+            listOf("Arranca com um novo par de asas de nuvem", "A nuvem gruda nas patas como botas", "As patas espremem chuva e a anta sai a pé", "A nuvem se parte em dois degraus para a decolagem"), seconds = 15.0)
     )
 
     override fun play(f: Stage, index: Int) {
@@ -78,772 +78,1223 @@ object Folklore : Book {
             val b = if (invited) variant else variant % 2
             when (index) {
                 0 -> gust(b); 1 -> sweep(b); 2 -> longShadow(b)
-                3 -> lostComb(b); 4 -> ferry(b); 5 -> moonrise(b)
+                3 -> lostComb(b); 4 -> ferry(b); 5 -> garland(b)
                 6 -> spool(b); 7 -> hem(b); 8 -> fold(b)
                 9 -> yarn(b); 10 -> mouse(b); 11 -> fishing(b)
                 12 -> embers(b); 13 -> hatch(b); 14 -> bridge(b)
                 15 -> tracks(b); 16 -> acorn(b); 17 -> walkingTree(b)
                 18 -> light(b); 19 -> leak(b); 20 -> backDoor(b)
-                21 -> sneeze(b); 22 -> plumage(b); 23 -> tired(b)
+                21 -> pinwheel(b); 22 -> plumage(b); 23 -> tired(b)
             }
         }
     }
 
-    private fun Stage.pass(stop: Double, enter: Double = .36, leave: Double = .69) =
-        move(-32.0, stop, -.04, enter) + (272-stop)*phase(leave, 1.04) + 30*phase(.81,1.0)
-    private fun Stage.hold(a:Double, b:Double, c:Double, d:Double) = phase(a,b)-phase(c,d)
-    private fun Stage.wave() = .7*sin(sec*3.7)
-    private fun Stage.cord(x:Double, y:Double, u:Double, v:Double, sag:Double, dye:Char = 'y') {
+    // Cruzeiro entre as coxias: só o começo da arrancada é acelerado. A entrada
+    // percorre a mesma curva ao contrário. Objetos soltos conservam o impulso.
+    private fun blend(a: Double, b: Double, u: Double) = a + (b-a)*u
+    private fun ramp(u: Double): Double = if (u < .3) u*u/.51 else (u-.15)/.85
+    private fun Stage.go(a: Double, end: Double = 1.0) = ramp(linear(a,end))
+    private fun Stage.incoming(start: Double, stop: Double, at: Double) =
+        blend(stop,start,ramp(1-linear(0.0,at)))
+    private fun Stage.pass(stop: Double, enter: Double = .38, leave: Double = .64) =
+        incoming(-36.0,stop,enter) + (281-stop)*go(leave)
+    private fun Stage.hold(a: Double, b: Double, c: Double, d: Double) = phase(a,b)-phase(c,d)
+    private fun parabola(u: Double) = 4*u*(1-u)
+    private fun Stage.jump(a: Double, b: Double) = parabola(linear(a,b))
+    private fun Stage.wave() = .8*sin(sec*3.2)
+    // Tornozelo imóvel no apoio; só o pé que avança descreve o arco de retorno.
+    private fun stride(d: Double) = d-14*floor(d/14)
+    private fun plant(s: Double) = if (s < 7) 3.5-s else 10.5-s+7*sin((s-10.5)*PI/7)
+    private fun lift(s: Double) = if (s < 7) 0.0 else 3*parabola((s-7)/7)
+    private fun Stage.cord(x: Double, y: Double, u: Double, v: Double, sag: Double, dye: Char = 'y', clip: Int = 233) {
         var last = y
         for (i in 1..12) {
             val q = i/12.0
-            val h = y+(v-y)*q + sag*4*q*(1-q)
-            line(x+(u-x)*(i-1)/12.0,last,x+(u-x)*q,h,dye)
+            val h = blend(y,v,q) + sag*parabola(q)
+            if (last<=clip || h<=clip) {
+                val a = x+(u-x)*(i-1)/12
+                val b = blend(x,u,q)
+                val edge = if (last>clip || h>clip) blend(a,b,(clip-last)/(h-last)) else a
+                line(if (last>clip) edge else a,min(last,clip.toDouble()),
+                    if (h>clip) edge else b,min(h,clip.toDouble()),dye)
+            }
             last = h
         }
     }
-    private fun Stage.arm(x:Double, y:Double, u:Double, v:Double, skin:Char = 'h') {
-        line(x,y-1,u,v-1,'i'); line(x,y+1,u,v+1,'i'); line(x,y,u,v,skin)
+    private fun Stage.arm(x: Double, y: Double, u: Double, v: Double, skin: Char = 'h') {
+        val dx = if (abs(u-x)<abs(v-y)) 1 else 0
+        val dy = 1-dx
+        line(x-dx,y-dy,u-dx,v-dy,'i'); line(x+dx,y+dy,u+dx,v+dy,'i')
+        line(x,y,u,v,skin)
         rect(u-1,v-1,3,3,'i'); rect(u-1,v-1,2,2,skin)
     }
-    private fun Stage.chick(x:Double, y:Double, fly:Boolean, dir:Int = 1, clip:Int = 233) {
+    private fun Stage.chick(x: Double, y: Double, fly: Boolean, dir: Int = 1, clip: Int = 233) {
         sprite(x,y,A.bird,dir,clip)
         if (fly) {
-            val up = sin(sec*18)
-            sprite(x-2*dir,y-3-up*2,if (up>0) A.wing else A.wingLow,dir,clip)
+            val up = sin(sec*17)
+            val wing = when { up > .35 -> A.wing; up < -.35 -> A.wingLow; else -> A.foldedWing }
+            sprite(x-2*dir,y-2-2*up,wing,dir,clip)
         } else if (y+1<=clip) { dot(x-1,y+1,'o'); dot(x+1,y+1,'o') }
     }
-    private fun Stage.breach(x:Double, y:Double, dir:Int = 1, dark:Boolean = false) {
-        sprite(x,y,if (dark) A.fishShade else A.fish,dir,162)
-        if (y < 166 && y > 155) reflect(x,162,9)
+    // O espelho nasce de dentro para fora. Um objeto muito alto não deixa
+    // um segundo desenho inteiro, desconectado dele, piscando no lago.
+    private fun Stage.wake(x: Double, y: Double, width: Int, light: Char = 'l') {
+        val w = (width*min(1.0, (y-149)/11)*(1-(y-163).coerceAtLeast(0.0)/10)).roundToInt()
+        if (w<=0) return
+        for (i in 0..3) {
+            val half = (w-i*2)*(4-i)/9
+            if (half<=0) continue
+            val xx = x+1.6*sin(sec*3+i*1.9)
+            for (j in -half..half) if ((j+i) and 3 != 1) dot(xx+j,163+2*i,if (i%2==0) light else 's')
+        }
     }
-    private fun Stage.stem(x:Double, y:Double, h:Double, bend:Double, crown:String) {
+    // O anel parte do ponto de contato. Cada gota nasce na lâmina e volta a ela.
+    private fun Stage.impact(x: Int, q: Double) {
+        if (q<0 || q>=1) return
+        for (side in -1..1 step 2) {
+            for (j in 0..2) {
+                val age = q/(.46+.08*j)
+                if (age>=1) continue
+                val xx = x+side*(1+age*(6+j*4))
+                val yy = 162-(5+j*3)*parabola(age)
+                dot(xx,yy,'w'); dot(xx,yy+1,'l')
+            }
+            val tip = x+side*(1+q*17)
+            val length = (5*parabola(q)).roundToInt()
+            line(tip,162+2*q,tip-side*length,162+2*q,'l')
+            if (length>1) line(tip,162-q,tip-side*length,162-q,'w')
+        }
+    }
+    private fun Stage.breach(x: Double, y: Double, dir: Int = 1) {
+        wake(x,y,10,'f')
+        sprite(x,y,A.fish,dir,162)
+        if (sin(sec*12)>.2) sprite(x-5*dir,y-2,A.finLift,dir,162)
+    }
+    private fun Stage.stem(x: Double, y: Double, h: Double, bend: Double, crown: String) {
         if (h < .5) return
         line(x,y,x+bend,y-h,'i'); line(x+1,y,x+bend+1,y-h,'g')
-        sprite(x+bend,y-h+1,crown,clip = y.roundToInt())
+        sprite(x+bend,y-h+1+max(0.0,7-h),crown,clip=y.roundToInt())
     }
 
-    // O salto é função da distância, não de um relógio: o pé para quando o Saci para.
-    private fun hop(x:Double) = abs(sin((x-99)*PI/17))*5
-    private fun Stage.saci(x:Double, y:Double, reach:Double = 0.0, hat:Boolean = true) {
-        focus(x,y-11); shadow(x,150,9)
-        val bend = ((149-y)*.45).coerceIn(0.0,3.0)
-        arm(x,y-6,x+bend,y-4,'j'); arm(x+bend,y-4,x-1,y-2,'j'); sprite(x-1,y,A.foot)
-        sprite(x,y-5,A.saci); arm(x-2,y-10,x+7,y-7-reach*9,'j')
-        if (hat) sprite(x-1,y-16,A.cap)
+    // Saci. O apoio é uma fração do ciclo e não uma senoide da posição:
+    // mesmo no último pulo ele chega ao chão com peso e dobra o joelho.
+    private fun pitch(n: Double) = n-floor(n)
+    private fun bounce(n: Double) = parabola(((pitch(n)-.12)/.76).coerceIn(0.0,1.0))
+    private fun pace(n: Double) = floor(n)+((pitch(n)-.12)/.76).coerceIn(0.0,1.0)
+    private fun Stage.saci(x: Double, y: Double, reach: Double, hat: Boolean = true, squat: Double = 0.0) {
+        focus(x,y-11+2*squat); shadow(x,150,(11-(149-y)*.19).roundToInt().coerceAtLeast(3))
+        val bend = ((149-y)*.51).coerceIn(0.0,3.0)
+        val hip = y-6+2*squat
+        arm(x,hip,x+bend+2*squat,y-4,'j'); arm(x+bend+2*squat,y-4,x-1-bend*.5,y-2,'j')
+        sprite(x-1-bend*.5,y,A.foot)
+        sprite(x,hip+1,A.saci)
+        arm(x-2,hip-4,x+7,hip-1-reach*9,'j')
+        if (hat) sprite(x-1,hip-10,A.cap)
     }
-    private fun Stage.gust(b:Int) {
-        val x = pass(99.0) + 25*phase(.46,.61)
-        val pull = if (b==2) hold(.51,.68,.89,1.0) else 0.0
-        val y = 149-hop(x)*(1-pull)-pull*39 - if (b==0) 23*arc(.47,.65) else 0.0
-        val reach = hold(.24,.4,.65,.77) + pull*(1-hold(.24,.4,.65,.77))
-        val loose = phase(.21,.39)
-        val catch = phase(.46,if (b==0) .56 else .62)
-        val hx = (x-1)*(1-loose) + loose*129
-        val hy = (y-16)*(1-loose) + loose*(109+2*sin(sec*3)) - 9*arc(.21,.39)
-        saci(x,y,reach,false)
+    private fun Stage.gust(b: Int) {
+        val take = if (b==2) phase(.566,.634) else 0.0
+        val n = 7*linear(.0,.384)+7*linear(.675,1.0)
+        val run = 34*linear(.475,.635)
+        val fly = if (b==2) go(.554) else 0.0
+        val x = 93+18*(min(7.0,pace(n))-7)+run+22*max(0.0,pace(n)-7)*(1-take)+152*fly
+        val squat = arc(.412,.475)+if (b==2) 0.0 else arc(.635,.68)
+        val catch = if (b==0) .545 else .567
+        val height = if (b==0) 24.0 else 16.0
+        val y = 149-6*bounce(n)*(1-take)-height*jump(.475,.635)*(1-take)-take*(34+7*sin((t-.635)*18))
+        val hand = hold(.265,.425,.635,.705)
+        val reach = if (b==1 || b==2) hand+phase(.635,.705)*(if (b==2) 1.0 else .25) else hand
+        val loose = phase(.207,.332)
+        val hx = blend(x-1,86+152*(t-.33),loose)
+        val hy = blend(y-16,104+7*sin((t-.375)*27),loose)-7*arc(.207,.332)
+        val grip = phase(.483,catch)
+        val tx = if (b==0) x-1 else x+8
+        val ty = if (b==0) y-16+2*squat else y-7-reach*9+2*squat
+        saci(x,y,reach,false,squat)
         if (b==3) {
-            val bird = move(253.0,129.0,.45,.63) + 128*phase(.65,1.0)
-            val high = move(94.0,104.0,.45,.63)-15*phase(.65,1.0)
-            chick(bird,high,true,if (t<.64) -1 else 1)
-            sprite(hx+(bird-hx)*phase(.61,.65),hy+(high+6-hy)*phase(.61,.65),A.cap)
-        } else {
-            val tx = if (b==0) x-1 else x+9
-            val ty = if (b==0) y-16 else y-6-reach*9
-            sprite(hx+(tx-hx)*catch,hy+(ty-hy)*catch,A.cap)
+            val u = 128+143*ramp(1-linear(.45,.566))-152*go(.576)
+            val v = 92+16*phase(.39,.563)-17*phase(.565,.765)+1.4*sin(sec*5)
+            chick(u,v,true,-1)
+            sprite(blend(hx,u-5,grip),blend(hy,v+3,grip),A.cap)
+        } else sprite(blend(hx,tx,grip),blend(hy,ty,grip),if (b==2 && take>.38) A.brim else A.cap)
+        for (i in 0..2) {
+            val q = t-i*.026
+            sprite(-32+455*q,133-31*phase(.17,.33)+sin(q*28+i)*6, A.gustLeaf)
         }
     }
-    private fun Stage.sweep(b:Int) {
-        val x = pass(99.0,.36,.64)
-        val lift = if (b==1) 31*hold(.48,.65,.92,1.03) else 0.0
-        val y = 149-hop(x)-lift-if (b==3) 16*arc(.48,.68) else 0.0
-        saci(x,y,hold(.36,.48,.63,.7))
-        for (i in 0..5) {
-            val theta = sec*5+i*2.4
-            val swirl = phase(.24+i*.02,.44+i*.015)
-            val spin = x+sin(theta)*(9+i)
-            val h = y-3-i*4+2*cos(theta)
-            val q = phase(.46+i*.013,.66+i*.017)
-            val u = (1-swirl)*(x+33-i*4-20*(1-phase(.0,.18))) + spin*swirl
-            val v = 149+(h-149)*swirl
-            val endX = when (b) { 0 -> 258.0; 1 -> spin; 2 -> x-1+sin(i*2.0)*2; else -> -15.0 }
-            val endY = when (b) { 0 -> 88.0+i*6; 1 -> h; 2 -> y-20-i*2; else -> 147.0-abs(sin(theta))*4 }
-            sprite(u+(endX-u)*q,v+(endY-v)*q,if (i%2==0) A.dryLeaf else A.leaf)
+    private fun Stage.sweep(b: Int) {
+        val n = 7*linear(.0,.38)+8*linear(.614,1.0)
+        val lift = if (b==1) phase(.47,.64) else 0.0
+        val x = 100+19*(pace(n)-7)*(1-lift)+lift*165*go(.546)
+        val y = 149-bounce(n)*6*(1-lift)-lift*(30+5*sin(sec*2))-if (b==3) 19*jump(.465,.609) else 0.0
+        val squat = arc(.375,.453)
+        val reach = hold(.34,.43,.57,.68)
+        for (layer in 0..1) {
+            if (layer==1) saci(x,y,reach,squat=squat)
+            for (i in 0..6) {
+                val theta = sec*5.5+i*2.4
+                if ((cos(theta)>0) != (layer==1)) continue
+                val gather = phase(.306+i*.012,.416+i*.012)
+                val start = .469+i*.017
+                val q = phase(start,start+.151)
+                val wind = if (b==3) 1-2*phase(.48,.545) else 1.0
+                val spin = x+sin(theta)*(9+i)*wind
+                val h = y-2-i*4+2*cos(theta)
+                val u = blend(incoming(263.0+i*6,99.0+i*2,.315+i*.009),spin,gather)
+                val v = blend(149.0,h,gather)
+                val endX = when (b) {
+                    0 -> 115+455*(t-start)
+                    1 -> spin
+                    2 -> x-1+sin(i*1.9)*4
+                    else -> 106-395*(t-start)
+                }
+                val endY = when (b) {
+                    0 -> 101+i*5+5*sin(sec*4+i)
+                    1 -> h
+                    2 -> y-20-i*1.6
+                    else -> 149-abs(sin(theta))*4
+                }
+                sprite(blend(u,endX,q),blend(v,endY,q),if (i%2==0) A.dryLeaf else A.leaf)
+            }
         }
     }
-    private fun Stage.longShadow(b:Int) {
-        val x = pass(99.0,.32,.66)
-        val stretch = 33*phase(.28,.43)
-        val u = x+stretch + when (b) { 0 -> 29*phase(.55,.73); 2 -> -60*phase(.59,.84); else -> 0.0 }
-        val y = 149-hop(x)
-        val stand = phase(.35,.49)
-        val shrink = if (b==3) 0.0 else hold(.49,.53,.53,.57)
-        val height = when (b) {
-            0 -> 149-abs(sin((u-132)*PI/21))*10
-            1 -> 149-52*phase(.52,.77)+3*sin(sec*6)*phase(.52,.59)
-            2 -> 149+25*phase(.57,.734)-20*arc(.565,.702)
-            else -> 149-hop(u-33)-12*arc(.54,.68)
-        }
-        val end = x+stretch*(1-phase(.42,.54))
+    private fun Stage.longShadow(b: Int) {
+        val n = 7*linear(.0,.35)+8*linear(.604,.963)
+        val x = 96+20*(pace(n)-7)
+        val y = 149-6*bounce(n)-13*jump(.454,.586)
+        val stretch = phase(.302,.424)
+        val rise = phase(.379,.47)
+        val end = x+33*stretch*(1-phase(.429,.509))
         line(x,149,end,149,'i'); line(x,148,end,148,'n')
-        val shape = if (t<.53 || b==3) A.twin else when (b) { 0 -> A.rabbitShade; 1 -> A.birdShade; else -> A.fishShade }
-        val floor = if (t<.53) 149 else if (t<.57) height.roundToInt() else 162
-        val tuck = if (t<.53) 14.0 else if (b==0) 10.0 else 7.0
-        sprite(u,164+(height-164)*stand+shrink*tuck,shape,clip=floor)
-        if (b==2) splash(119,162,(t-.697)/.13)
-        saci(x,y-if (b==3) 12*arc(.51,.65) else 0.0,arc(.4,.59))
+        val jumpCount = 7*linear(.54,.917)
+        val echo = 8*linear(.646,1.0)
+        val u = x+33*stretch+when (b) {
+            0 -> 22*pace(jumpCount)-20*max(0.0,pace(n)-7)
+            1 -> 149*go(.536)-20*max(0.0,pace(n)-7)
+            2 -> 37*linear(.535,.689)-20*max(0.0,pace(n)-7)
+            else -> 20*(pace(echo)-max(0.0,pace(n)-7))
+        }
+        val h = when (b) {
+            0 -> 149-10*bounce(jumpCount)
+            1 -> 149-46*phase(.527,.747)+phase(.54,.65)*4*sin(sec*5)
+            2 -> 149+25*linear(.535,.689)-26*jump(.535,.689)
+            else -> 149-6*bounce(echo)-13*jump(.498,.63)
+        }
+        val fold = if (b==3) 0.0 else hold(.469,.501,.51,.532)
+        val shape = if (t<.502 || b==3) A.twin else when (b) {
+            0 -> A.rabbitShade; 1 -> if (sin(sec*12)>0) A.birdShade else A.swallow; else -> A.fishShade
+        }
+        val size = if (shape==A.twin) 15 else if (b==0) 11 else 8
+        val floor = if (t<.536) 149 else 162
+        sprite(u,h+15*(1-rise)+(size-3)*fold,shape,clip=floor)
+        if (b==2) impact(162,(t-.675)/.129)
+        saci(x,y,arc(.352,.55),squat=arc(.389,.454))
     }
 
-    // Uma mesma linha de corte para o pente, as escamas, os cabelos e a espuma.
-    private fun Stage.iara(x:Double, y:Double, reach:Double = 0.0) {
+    // Iara: mão, extremidade do objeto e linha de corte usam a mesma pose.
+    private fun Stage.iara(x: Double, y: Double, hx: Double, hy: Double) {
         focus(x,y-10)
-        val cut = 162
-        val tip = y+3+sin(sec*5)*3
-        sprite(x-12,tip,A.fin,clip=cut)
-        sprite(x,y,A.iara,clip=cut)
-        if (y-5<cut) arm(x+2,y-6,x+8,y-5-reach*8)
-        if (y in 151.0..174.0) reflect(x,cut,16)
-    }
-    private fun Stage.surface() = move(185.0,160.0,.035,.22)+31*phase(.79,.965)+wave()
-    private fun Stage.lostComb(b:Int) {
-        val x = move(49.0,101.0,.04,.39)+49*phase(.69,.96)+if (b==3) 9*phase(.46,.56) else 0.0
-        val y = surface()+if (b==3) 24*phase(.49,.66) else 0.0
-        val dive = phase(.24,.41)
-        val fish = 117-7*hold(.45,.55,.68,.78)+when (b) {
-            2 -> 143*phase(.58,1.01)
-            3 -> 58*phase(.5,.82)
-            else -> 26*phase(.69,.84)
+        val tail = 2.2*sin(sec*5)
+        wake(x-2,y,21)
+        sprite(x-11,y+3+tail,A.fin,clip=162)
+        sprite(x,y,A.iara,clip=162)
+        if (y-6<=161 && hy<=163) arm(x+2,y-6,hx,min(161.0,hy))
+        if (y in 156.0..164.0) {
+            line(x-10,162,x-5,162,'l'); line(x+2,162,x+6,162,'w')
         }
-        val fy = 177-16*phase(.39,.55)+17*phase(.71,.86)-if (b==3) 28*arc(.49,.72) else 0.0
-        ripple(65,162,(t-.11)/.15); splash(117,162,(t-.38)/.13)
-        iara(x,y,arc(.46,.72)); breach(fish,fy)
-        val q = phase(.51,.69)
-        val u = (x+2)*(1-dive)+fish*dive
-        val v = (y-14)*(1-dive)+(fy-6)*dive-5*arc(.24,.41)
-        when (b) {
-            0 -> sprite(u+(x+2-u)*q,v+(y-14-v)*q-18*arc(.51,.69),A.comb,clip=162)
-            1 -> sprite(u+3*sin(sec*10)*arc(.55,.72),v-2*arc(.54,.72),A.comb,clip=162)
-            2 -> sprite(u,v,A.comb,clip=162)
-            3 -> {
-                val take = phase(.45,.55)
-                sprite(u+(x+7-u)*take,v+(y-7-v)*take,A.comb,clip=162)
-            }
-        }
-        splash(fish,162,(t-.74)/.13)
     }
-    private fun Stage.ferry(b:Int) {
-        val follow = if (b==1) 164*phase(.54,1.02) else 0.0
-        val x = move(60.0,105.0,.18,.44)+follow+if (b==2) 165*phase(.66,1.01) else 0.0
-        val y = 185-25*phase(.19,.37)+wave()+if (b==1 || b==2) 0.0 else 25*phase(.73,.94)
-        val u = move(260.0,123.0,-.03,.33)+follow
-        val spring = when (b) { 0 -> 11*arc(.46,.6); 3 -> 31*hold(.46,.61,.67,.8); else -> 0.0 }
-        val v = 162+wave()-spring+if (b==1) 0.0 else 12*phase(.78,.95)
+    private fun Stage.surface() = 187-28*phase(.024,.223)+31*phase(.779,.965)+wave()
+    private fun Stage.lostComb(b: Int) {
+        val x = incoming(38.0,100.0,.395)+54*go(.657)
+        val y = surface()+if (b==3) 29*phase(.574,.751) else 0.0
+        val lean = hold(.382,.5,.671,.735)
+        val stroke = if (b==1) 3.5*arc(.503,.691)*sin((t-.503)*83) else 0.0
+        val hx = x+7+4*lean+stroke
+        val hy = y-6-3*lean
+        val fish = 117-5*phase(.38,.51)+when (b) {
+            0 -> 47*go(.521)
+            1 -> (x-100)
+            2 -> 153*go(.549)
+            else -> 78*go(.555)
+        }
+        val fy = 180-20*phase(.345,.494)+wave()+when (b) {
+            0 -> 19*phase(.61,.78)-7*jump(.484,.59)
+            1 -> 24*phase(.71,.851)
+            2 -> -5*jump(.572,.739)-3*jump(.739,.887)
+            else -> 22*linear(.556,.805)-33*jump(.556,.805)
+        }
+        val dive = linear(.229,.386)
+        val come = phase(.377,.418)
+        val u = blend(blend(x+2,117.0,dive),fish,come)
+        val v = blend(blend(y-15,172.0,dive)-10*parabola(dive),fy-7,come)
+        val q = linear(.514,.667)
+        val take = phase(.465,.525)
+        val cx = when (b) { 0 -> blend(u,x+2,q); 2 -> u; else -> blend(u,hx,take) }
+        val cy = when (b) {
+            0 -> blend(v,y-15,q)-19*parabola(q)
+            1 -> blend(v,fy-5+1.4*cos(sec*12),take)
+            2 -> v
+            else -> blend(v,hy+3,take)
+        }
+        ripple(54,162,(t-.087)/.15); ripple(115,162,(t-.361)/.119)
+        breach(fish,fy)
+        iara(x,y,hx,if (b==1) blend(hy,cy-3,take*(1-phase(.684,.738))) else hy)
+        sprite(cx,cy,A.comb,clip=162)
+        if (b==3) impact(142,(t-.768)/.141)
+    }
+    private fun Stage.ferry(b: Int) {
+        val tow = if (b==1) 165*go(.489) else 0.0
+        val x = incoming(42.0,105.0,.419)+tow+when (b) { 1 -> 0.0; 2 -> 166*go(.654); else -> 34*go(.691) }
+        val y = 186-27*phase(.109,.344)+wave()+if (b==1 || b==2) 0.0 else 28*phase(.711,.928)
+        val u = incoming(263.0,123.0,.425)+tow+when (b) {
+            0 -> 18*go(.568); 2 -> 66*go(.55); 3 -> 22*go(.712); else -> 0.0
+        }
+        val push = hold(.326,.426,.465,.552)
+        val spring = when (b) { 0 -> 10*jump(.462,.592); 3 -> 29*hold(.46,.609,.666,.791); else -> 0.0 }
+        val sink = if (b==1) 0.0 else 16*phase(.745,.905)
+        val v = 162+wave()+2*push-spring+sink
+        val reach = hold(.314,.411,.491,.593)
         if (b==3 && spring>0) {
-            for (i in -2..2) line(u+i*2,162,u+i+sin(sec*7+i),v,if (i%2==0) 'l' else 'b')
-            ripple(u,162,(t-.5)/.33)
+            for (i in -3..3) {
+                line(u+i*2,162,u+i*1.3+sin(sec*7+i),v,if (i%2==0) 'l' else 'b')
+                if (i%2!=0) dot(u+i,v+spring*pitch(sec*1.61+i*.34),'w')
+            }
+            ripple(123,162,(t-.46)/.332)
         }
-        iara(x,y,arc(.4,.58)); sprite(u,v,A.pad,clip=162)
-        val q = phase(.52,.69)
+        wake(u,v,17,'g')
+        val press = if (b==1) phase(.3,.419) else reach
+        iara(x,y,x+7+3*press,blend(y-5,min(v-2,y+2),press))
+        sprite(u,v,A.pad,clip=162)
         when (b) {
-            1 -> chick(u,v-5,false)
-            2 -> chick(u+(x-u)*q,v-5+(y-18-v+5)*q-12*arc(.52,.69),t in .52.. .69,if (t in .52.. .675) -1 else 1)
+            1 -> chick(u,v-6,false)
+            2 -> {
+                val q = linear(.501,.634)
+                chick(blend(u,x+2,q),blend(v-6,y-18,q)-14*parabola(q),t in .501.. .634,if (t in .501.. .632) -1 else 1)
+            }
             else -> {
-                val a = if (b==3) .62 else .52
-                val fly = phase(a,.96)
-                chick(u+(258-u)*fly,157+wave()-spring-(56-spring)*fly-10*arc(a,.81),t>a)
+                val a = if (b==3) .614 else .504
+                val q = linear(a,1.0)
+                val fly = phase(a,a+.156)
+                chick(u+138*q,blend(v-6,107+sin(sec*4)*4,fly)-9*jump(a,a+.156),t>a)
             }
         }
     }
-    private fun Stage.moonrise(b:Int) {
-        val x = move(59.0,103.0,.09,.35)+if (b==1) 154*phase(.62,1.0) else 38*phase(.7,.94)
-        val y = surface()-if (b==1) 6*hold(.52,.68,.91,1.0) else 0.0
-        val draw = hold(.21,.4,.56,.72)
-        val mx = move(126.0,121.0,.24,.45)
-        val my = 179-43*phase(.25,.48)+wave()
-        val q = phase(.46,.67)
+    private fun Stage.garland(b: Int) {
+        val x = incoming(37.0,92.0,.39)+if (b==1) 214*go(.632) else 178*go(.709)
+        val y = if (b==1) 187-28*phase(.024,.223)+wave() else surface()
+        val pull = phase(.203,.439)
+        val q = phase(.469,.683)
+        val hx = x+9
+        val hy = y-2-12*pull+if (b==0 || b==1) 7*q else 0.0
+        val fish = 155-23*phase(.378,.544)+when (b) {
+            2 -> -23*phase(.45,.54)+57*linear(.54,.806); 3 -> 90*go(.563); else -> 0.0
+        }
+        val fy = when (b) {
+            2 -> 179-49*jump(.54,.806)
+            3 -> 181-21*hold(.427,.559,.657,.842)+wave()
+            else -> 181.0
+        }
+        val start = if (b==3) phase(.547,.657) else 0.0
+        val a = blend(hx,fish-34,start)
+        val h = blend(hy,fy-6,start)
+        val end = when (b) {
+            0 -> x-8; 1 -> x-44; 2 -> x+75; else -> fish-5
+        }
+        val k = if (b==3) phase(.45,.553) else q
+        val u = blend(127.0,end,k)
+        val v = blend(163.0,when (b) { 0 -> y-15; 1 -> y+1; 2 -> 162.0; else -> fy-4 },k)
+        val bow = blend(-5*pull,when (b) { 0 -> -11.0; 1 -> 2.0; 2 -> -34.0; else -> -1.0 },q)
+        if (b==2 || b==3) breach(fish,fy,if (b==2 || t>=.558) 1 else -1)
+        if (b==2) { impact(115,(t-.566)/.105); impact(161,(t-.781)/.147) }
+        if (b==3) ripple(131,162,(t-.513)/.112)
+        iara(x,y,hx,hy)
+        var lastX = a
+        var lastY = h
+        for (i in 0..6) {
+            val r = i/6.0
+            val grow = phase(.214+i*.033,.321+i*.033)
+            val xx = blend(a,u,r)
+            val yy = blend(168.0,blend(h,v,r)+bow*parabola(r)+sin(sec*3-i)*r,grow)
+            if (i>0 && lastY<=162 && yy<=165) {
+                line(lastX,lastY,xx,min(162.0,yy),'m'); line(lastX,lastY-1,xx,min(162.0,yy)-1,'g')
+            }
+            if (grow>0) sprite(xx,yy+2,if (grow<.83 || (b==3 && t>.549+i*.025)) A.bud else A.blossom,clip=162)
+            lastX = xx; lastY = yy
+        }
+    }
+
+    // O olho, a ponta e a mão sobem com a agulha. Ela inclina o bico contra
+    // a tração, em vez de pairar parada enquanto a linha trabalha sozinha.
+    private fun Stage.alva(x: Double, y: Double, hx: Double, hy: Double, tilt: Double) {
+        focus(x,y-11)
+        for (i in -1..1) line(x-15,y-4-tilt+i,x+18,y-4+tilt+i,if (i==0) 'w' else 'i')
+        sprite(x-14,y-2-tilt,".iiiii/iwllwwi/iwi.ili/.iiiii")
+        line(x+17,y-4+tilt,x+20,y-4+tilt,'w')
+        sprite(x,y,A.tailor); arm(x-2,y-10,hx,hy)
+    }
+    private fun Stage.spool(b: Int) {
+        val x = incoming(-32.0,91.0,.413)+50*(t-.413)+185*go(.652)
+        val fall = linear(.221,.418)
+        val tension = hold(.357,.434,.459,.543)
+        val pull = hold(.446,.554,.641,.731)
+        val dip = if (b==1) hold(.464,.627,.711,.862) else 0.0
+        val y = 114+wave()+2*sin(sec*1.8)+8*tension+50*dip-6*pull*(1-dip)
+        val hx = x+7; val hy = y-8-6*pull+3*tension
+        val q = phase(.486,.711)
+        val bx = hx+21*fall
+        val by = blend(hy+2,161+wave(),fall*fall)
+        val wind = linear(.488,.749)
         val u = when (b) {
-            0 -> mx+(x-4-mx)*q
-            1 -> mx+(x-mx)*q
-            2 -> mx+142*phase(.49,1.0)
-            else -> mx+36*phase(.58,.8)
+            0 -> blend(bx,hx,q)
+            1 -> blend(bx,hx,phase(.592,.736))
+            2 -> blend(bx,x-33,phase(.589,.788))
+            else -> blend(bx,hx,wind)+22*sin(2*PI*wind)
         }
         val v = when (b) {
-            0 -> my+(y-14-my)*q-9*arc(.46,.67)
-            1 -> my+(y+6-my)*q
-            2 -> my-41*phase(.48,.77)
-            else -> my+45*phase(.59,.79)
+            0 -> blend(by,hy+3,q)
+            1 -> blend(by,hy+3,phase(.592,.736))
+            2 -> by-5*phase(.535,.592)
+            else -> blend(by,hy+3,wind)-44*parabola(wind)
         }
-        if (t>.2 && t<.61) {
-            val knot = phase(.21,.29)-phase(.5,.61)
-            val hx=x+8; val hy=y-5-draw*8
-            cord(hx,hy,hx+(u-hx)*knot,hy+(min(v,162.0)-hy)*knot,3*knot,'w')
+        if (b==2) {
+            val boat = u+5+136*ramp(1-linear(.45,.579))
+            wake(boat,162.0,16); sprite(boat,162+wave(),A.boat,-1)
         }
-        ripple(124,162,(t-.32)/.19)
-        iara(x,y,draw)
-        if (b==3) {
-            breach(138-17*phase(.45,.59)+36*phase(.58,.8),177-36*arc(.47,.715),-1)
-            splash(129,162,(t-.505)/.12); splash(140,162,(t-.686)/.16)
-        }
-        sprite(u,v,if (b==1) turnMoon(.53) else A.moon,clip=162)
-    }
-
-    private fun Stage.turnMoon(a:Double) = when {
-        t<a -> A.moon
-        t<a+.035 -> A.tilt
-        else -> A.boatMoon
-    }
-
-    private fun Stage.alva(x:Double, y:Double, sew:Double) {
-        focus(x,y-11)
-        line(x-16,y-4,x+17,y-4,'i'); line(x-15,y-5,x+16,y-5,'w')
-        sprite(x-13,y-3,".iiiii/iwllwwi/iwi.ili/.iiiii")
-        sprite(x,y,A.tailor); arm(x-2,y-10,x+6,y-8-4*sew)
-    }
-    private fun Stage.spool(b:Int) {
-        val x = pass(103.0,.38,.65)
-        val y = 111+wave()+if (b==1) 53*hold(.47,.67,.79,1.01) else 0.0
-        val fall = phase(.23,.45)
-        val q = phase(.49,.7)
-        val tip = x+8
-        val u = tip+fall*(123-tip)+when (b) {
-            0, 1 -> (tip-123)*q
-            2 -> (x-29-123)*q
-            else -> (tip-123)*q+23*arc(.49,.68)-16*arc(.68,.79)
-        }
-        val v = (y-6)*(1-fall)+(161+wave())*fall+when (b) {
-            0, 1 -> (y-6-161)*q
-            2 -> -4*q
-            else -> (y-6-161)*q-39*arc(.49,.735)
-        }
-        if (b==2) sprite(move(257.0,123.0,.45,.62)+(x-29-123)*q,162+wave(),A.boat,-1)
         if (b==0) {
-            val hook = hold(.46,.55,.63,.77)
-            breach(u,177+(v+6-177)*hook)
-            splash(u,162,(t-.72)/.1)
+            val fishX = u+27*linear(.624,.757)
+            val fishY = blend(178.0,v+6,phase(.451,.522)) + 91*linear(.624,.766).pow(2)
+            breach(fishX,fishY)
+            impact(150,(t-.725)/.121)
         }
-        ripple(123,162,(t-.42)/.17); cord(x+6,y-9,u,v-3,4*fall,'r')
-        alva(x,y,arc(.43,.71)); sprite(u,v,A.bobbin)
-        if (b==1) ripple(x,162,(t-.65)/.13)
+        ripple(119,162,(t-.418)/.146)
+        if (b==1) { wake(x,y,27); ripple(110,162,(t-.616)/.137) }
+        val slack = (1-tension)*(1-pull)*min(5.0,abs(hy-v)*.11)
+        cord(hx,hy,u,v-3,slack,'r')
+        alva(x,y,hx,hy,2*tension-2*pull+2*dip)
+        sprite(u,v,if ((v-hy)>10 && sin(sec*12)>0) A.bobbinSide else A.bobbin,clip=162)
     }
-    private fun Stage.hem(b:Int) {
-        val x = pass(95.0,.34,.68)
-        val y = 119+wave()
-        val q = phase(.46,.7)
-        val sew = hold(.25,.42,.71,.83)
-        alva(x,y,sew*sin(sec*11))
+    private fun Stage.hem(b: Int) {
+        val x = incoming(-34.0,88.0,.345)+45*(t-.345)+190*go(.667)
+        val y = 121+2*sin(sec*1.9)+5*arc(.279,.48)-6*arc(.574,.811)
+        val q = phase(.461,.697)
+        val sew = hold(.265,.408,.636,.721)*sin(sec*11)
+        val hx = x+7; val hy = y-9-3*sew
+        val thread = phase(.266,.361)-if (b==0) phase(.681,.755) else 0.0
+        val join = if (b==0) phase(.523,.68) else 0.0
+        val center = x+30+123*go(.693)
+        val mid = y-10-23*phase(.675,.884)+3*sin(sec*3.2)
+        val angle = .66*cos((t-.688)*18)*q
+        val drop = 24*cos(angle)
+        var lastX = hx; var lastY = hy
         for (i in 0..1) {
             val side = 2*i-1
-            val start = move(261.0+i*19,129.0+side*10,.0,.37+i*.06)
+            val start = incoming(274.0+22*i,118.0+side*13,.389+i*.035)+45*(t-.345)
+            val h = 117+5*sin(sec*2+i)+side*3
             val end = when (b) {
-                0 -> 129+side*4+144*phase(.65,.99)
-                1 -> x+side*11
-                2 -> 130+side*13+side*168*phase(.69,1.0)
-                else -> x-29-i*17
+                0 -> center+side*(9-5*join)
+                1 -> x+side*12
+                2 -> x+24*sin(angle)+side*5
+                else -> x-29-i*21
             }
-            val u = start+(end-start)*q
-            val h = 116+3*sin(sec*2+i)
-            val v = when (b) {
-                0 -> h+(97-h)*q
-                1 -> h+(y-6-h)*q-abs(sin(sec*6))*7*q
-                2 -> h+(161+wave()-h)*q
-                else -> h+(y+8+i*6-h)*q
+            val finish = when (b) {
+                0 -> mid
+                1 -> y-3-abs(sin(sec*5+i*.3))*8
+                2 -> y+drop
+                else -> y+7+i*6+3*sin(sec*3-i)
             }
-            val a = if (b==3 && i==1) x-29 else x+6
-            val thread = if (b==3) phase(.3,.43) else hold(.3,.43,.55,.68)
-            if (thread>0) {
-                val sx = x+6+(a-x-6)*q
-                val sy = y-9+if (b==3 && i==1) 16*q else 0.0
-                cord(sx,sy,sx+(u-sx)*thread,sy+(v-4-sy)*thread,5*thread,'f')
+            val u = blend(start,end,q)
+            val v = blend(h,finish,q)-if (b==1 || b==3) 12*side*arc(.46,.694) else 0.0
+            val link = if (b==3 && i==1) q else 0.0
+            val sx = blend(hx,lastX,link); val sy = blend(hy,lastY,link)
+            if (thread>0) cord(sx,sy,blend(sx,u,thread),blend(sy,v-5,thread),thread*(4-3*q),'f')
+            if (join in .001.. .999) {
+                // A primeira carreira sai da ponta de cada crescente até encontrar a outra.
+                val stitch = phase(.523,.563)
+                line(u,v-10,blend(u,center,stitch),blend(v-10,mid-10,stitch),'f')
             }
-            sprite(u,v,if (b==2) turnMoon(.57) else A.moon,-side)
-            if (b==2) ripple(u,162,(t-.68)/.16)
+            if (join<1) sprite(u,v,A.moon,-side)
+            if (b==1 && q>.77) line(x+side*8,y-4,u,v-2,'y')
+            lastX = u; lastY = v-5
         }
+        if (join>.16) sprite(center,mid,A.stitch,clip=(mid-12+join*13).roundToInt())
+        alva(x,y,hx,hy,1.6*sew-2*q)
     }
-    private fun Stage.fold(b:Int) {
-        val x = pass(107.0,.42,.65)
-        val y = 119+wave()
-        val u = move(257.0,120.0,-.02,.39)
-        val seam = hold(.36,.46,.55,.62)
-        val fold = phase(.42,.56)
-        val cx = u-6*fold
-        val cy = y-1-4*fold
-        alva(x,y,seam*sin(sec*12))
-        if (t<.55) {
-            sprite(cx,cy+6*fold,A.cloud,clip = cy.roundToInt())
-            line(cx-7,cy-4,cx+7,cy-4,'c')
-        } else {
-            val q = phase(.55,.78)
-            val fly = phase(.57,.98)
-            when (b) {
-                0 -> sprite(cx+149*fly,cy-19*arc(.55,.96)+12*fly,A.plane)
-                1 -> {
-                    sprite(cx+148*phase(.74,1.0),cy+(162+wave()-cy)*q,A.boat)
-                    ripple(cx,162,(t-.775)/.12)
-                }
-                2 -> {
-                    val kx = x+7-35*q; val ky = cy-22*q
-                    cord(x+6,y-9,kx,ky,5*q,'k'); sprite(kx,ky,A.kite)
-                    if (q>.2) sprite(kx+3*q,ky+4*q,A.bow)
-                }
-                3 -> butterfly(cx-141*fly,cy-16*q+6*sin(sec*5)*q)
+    private fun Stage.fold(b: Int) {
+        val x = incoming(-40.0,91.0,.413)+58*(t-.38)+176*go(.68)
+        val y = 120+wave()+4*arc(.374,.517)-5*arc(.534,.792)
+        val seam = hold(.302,.417,.519,.591)
+        val fold = phase(.398,.548)
+        val hx = x+7; val hy = y-9+seam*2*sin(sec*12)
+        val u = blend(incoming(262.0,115.0,.404),x+15,phase(.385,.444))
+        val v = blend(118+3*sin(sec*3),y-1,phase(.331,.401))-4*fold
+        alva(x,y,hx,hy,seam*2*sin(sec*8))
+        if (t<.552) {
+            sprite(u,v+6*fold,A.cloud,clip=v.roundToInt())
+            if (fold>0) sprite(u,v,A.pleat,clip=(v-7+fold*8).roundToInt())
+            if (seam>0) cord(hx,hy,blend(hx,u+3,seam),blend(hy,v-4,seam),2.0,'f')
+        } else when (b) {
+            0 -> sprite(116+345*(t-.552),v-19*jump(.552,.975)+7*phase(.705,.905),A.plane)
+            1 -> {
+                val q = linear(.552,.749)
+                val bx = 116+105*(t-.552)+111*go(.712)
+                val by = blend(v,162+wave(),q*q)-4*parabola(q)+2*jump(.749,.79)
+                wake(bx,by,14); sprite(bx,by,A.boat); ripple(137,162,(t-.749)/.125)
             }
+            2 -> {
+                val q = phase(.552,.767)
+                val kx = u-(55+5*sin(sec*2.6))*q
+                val ky = v-(19+5*sin(sec*3.6))*q-9*jump(.552,.765)
+                cord(hx,hy,kx,ky,4*q,'k')
+                if (q>0) sprite(kx+3*q,ky+5*q,A.bow)
+                sprite(kx,ky,A.kite)
+            }
+            else -> butterfly(116-332*(t-.552),v-16*phase(.55,.788)+5*sin(sec*5)*phase(.55,.628))
         }
     }
 
-    // O desenho da cauda é também a trajetória da isca e do rato.
-    private fun Stage.cat(x:Double, y:Double, tx:Double, ty:Double, dir:Int = 1, clip:Int = 233) {
+    // Breu. A cauda sai sempre da anca. O último pixel é também a isca,
+    // o ponto de pega do novelo e o ninho de onde nasce o rato.
+    private fun Stage.cat(x: Double, y: Double, tx: Double, ty: Double, dir: Int = 1,
+                          paw: Double = 0.0, wet: Boolean = false, crouch: Double = 0.0) {
         focus(x,y-8)
-        if (clip==233) shadow(x,150,15)
-        val walk = sin(x*.36)*2
-        for (i in 0..1) {
-            val a = x+(i*9-5)*dir
-            val b = a+walk*(i*2-1)
-            if (y<=clip) { line(a,y-4,b,y,'i'); line(b,y,b+2*dir,y,'i') }
+        if (wet) wake(x,y,16)
+        if (y<155) {
+            val w = if (y<143) 9 else 16
+            shadow(x,150,(w*(1-((y-149)/6).coerceIn(.0,1.0))).roundToInt())
         }
-        if (y-6<=clip) {
-            val u = x-6*dir
-            val top = min(ty,clip-2.0)
-            cord(u,y-6,tx,top,-5.0,'l'); cord(u,y-5,tx,top+1,-5.0,'i'); cord(u,y-4,tx,top+2,-5.0,'n')
+        val clip = if (wet) 162 else 233
+        val body = y-3+2*crouch
+        val floating = ((149-y)/6).coerceIn(0.0,1.0)
+        for (i in 0..3) {
+            val side = if (i%2==0) -1 else 1
+            val near = i>1
+            val s = stride(x+if ((side==1)==near) 7.0 else 0.0)
+            val a = x+dir*(side*4.5+if (near) 0 else -2)
+            val press = if (i==3) paw else 0.0
+            val u = blend(a+blend(plant(s),dir*side*3.0,floating),x+dir*10,press)
+            val v = blend(y-lift(s)*(1-floating)-floating,y-2,press)
+            if (v<=clip && body<=clip) {
+                line(a,body-2,u,v,if (near) 'n' else 'i')
+                line(u,v,u+dir*2,v,'i'); if (near) dot(u+dir,v-1,'c')
+            }
         }
-        sprite(x,y-3,A.cat,dir,clip)
+        val base = x-6*dir
+        val sag = -4-abs(tx-base)*.21
+        cord(base,body-3,tx,ty,sag,'l',clip); cord(base,body-2,tx,ty+1,sag,'i',clip)
+        cord(base,body-1,tx,ty+2,sag,'n',clip)
+        sprite(x,body,A.cat,dir,clip)
     }
-    private fun Stage.yarn(b:Int) {
-        val x = pass(104.0,.41,.6)
-        val y = 149-12*arc(.29,.43)-when (b) { 0 -> 6*arc(.45,.55); 3 -> 22*arc(.5,.67); else -> 0.0 }
-        val q = phase(.46,.67)
-        val tx = x-14+sin(sec*4)*2; val ty = y-11+2*cos(sec*4)
-        val u = move(253.0,115.0,-.04,.43)
+    private fun Stage.yarn(b: Int) {
+        val x = pass(103.0,.43,.599)
+        val paw = hold(.35,.439,.476,.561)
+        val y = 149-11*jump(.302,.431)-when (b) { 0 -> 7*jump(.484,.557); 3 -> 22*jump(.493,.638); else -> 0.0 }
+        val hook = if (b==1) hold(.453,.554,.565,.698) else 0.0
+        val tx = x-15+sin(sec*4)*2+28*hook
+        val ty = y-11+2*cos(sec*4)+7*hook
+        val hit = incoming(261.0,116.0,.436)
+        val grip = phase(.455,.529)
         val bx = when (b) {
-            0 -> u+147*phase(.46,.92)
-            1 -> u+(tx-u)*q
-            2 -> u+(x+9-u)*q
-            else -> u-140*phase(.51,.95)
+            0 -> hit+164*linear(.462,.919)
+            1 -> blend(hit,tx,phase(.51,.554))
+            2 -> blend(hit,x+10,grip)
+            else -> hit-155*go(.497,.889)
         }
         val by = when (b) {
-            0 -> 149-29*arc(.46,.66)-14*arc(.66,.8)-6*arc(.8,.9)
-            1 -> 149+(ty-149)*q-12*arc(.46,.67)
-            2 -> 149+(y-5-149)*q
-            else -> 149-7*arc(.49,.6)
+            0 -> 149-27*jump(.462,.653)-13*jump(.653,.794)-5*jump(.794,.886)
+            1 -> blend(149.0,ty+4,phase(.51,.554))
+            2 -> blend(149.0,y-3,grip)
+            else -> 149-4*jump(.46,.551)
         }
-        val thread = when (b) { 1 -> tx; 3 -> tx+(bx-40-tx)*phase(.46,.57); else -> bx+22 }
-        val start = phase(.24,.43)
-        val end = when (b) { 1 -> ty; 3 -> ty+(149-ty)*phase(.46,.57); else -> 149.0 }
-        cord(bx,by-2,bx+(thread-bx)*start,by-2+(end-by+2)*start,if (b==3) 1-9*arc(.5,.67) else 1.0,'r')
-        cat(x,y,tx,ty); sprite(bx,by,A.ball)
+        val unroll = if (b==3) phase(.493,.604) else 0.0
+        val thread = blend(bx+16,x+22,unroll)
+        val end = blend(by-1,149.0,unroll)
+        if (unroll>0) {
+            val a = max(bx,x-41)
+            val w = (thread-a).roundToInt()
+            rect(a,148,w,3,'a'); line(a,148,thread,148,'r')
+            for (i in 2 until w step 4) dot(thread-i,149,'y')
+        }
+        val rollUp = if (b==3) phase(.597,.752) else 0.0
+        cord(blend(bx,max(bx,x-41),rollUp),by-2,thread,end,2.0,'r')
+        shadow(bx,150,if (by>145) 9 else 4)
+        cat(x,y,tx,ty,paw=paw,crouch=arc(.244,.302)+arc(.431,.484))
+        sprite(bx,by,if (sin(bx*.28)>0) A.ball else A.roll)
     }
-    private fun Stage.mouse(b:Int) {
-        val x = pass(107.0,.35,.63)
-        val y = 149-10*arc(.46,.61)
-        val tx = x-15; val ty = y-10+2*sin(sec*4)
-        val run = phase(.32,.53)
-        val q = phase(.53,.72)
-        val u = tx+32*run+when (b) { 0 -> 17*q; 1 -> -40*q; 2 -> -16*q; else -> -32*q }
-        val v = ty+(149-ty)*run-when (b) {
-            2 -> 11*q+13*arc(.53,.72)
-            3 -> (149-ty)*q
+    private fun Stage.mouse(b: Int) {
+        val x = pass(103.0,.345,.619)
+        val y = 149-13*jump(.448,.575)
+        val tx = x-16; val ty = y-9+2*sin(sec*4)
+        val run = linear(.318,.518)
+        val q = phase(.522,.683)
+        val u = tx+36*run+when (b) { 0 -> 11*q; 1 -> -46*q; 2 -> -20*q; else -> -36*q }
+        val v = blend(ty,149.0,run)-9*parabola(run)-when (b) {
+            2 -> 12*q+13*jump(.534,.681)
+            3 -> (149-ty)*q+7*jump(.522,.683)
             else -> 0.0
         }
-        cat(x,y,tx,ty)
-        if (t>.24 && !(b==3 && t>.72)) {
-            val size = phase(.24,.32)-if (b==3) phase(.66,.72) else 0.0
-            sprite(u,v+7*(1-size),A.mouse,if (b==1 && t in .54.. .67) -1 else 1,v.roundToInt())
+        val fish = if (b==3) hold(.461,.545,.545,.683) else 0.0
+        cat(x,y,blend(tx,u,fish),blend(ty,v-3,fish))
+        val size = phase(.223,.322)-if (b==3) phase(.682,.757) else 0.0
+        if (size>0) {
+            val dir = if ((b==1 || b==2 || b==3) && t in .525.. .651) -1 else 1
+            val hop = if (b<2) 2*bounce((u-123)/9)*phase(.52,.569) else 0.0
+            if (size>.8) cord(u-3*dir,v-1-hop,u-8*dir,v-2-hop,-2.0,'l')
+            sprite(u,v+6*(1-size)-hop,A.mouse,dir,v.roundToInt())
         }
     }
-    private fun Stage.fishing(b:Int) {
-        val x = move(273.0,132.0,-.035,.38)+when (b) {
-            0 -> -49*phase(.5,.8)
-            3 -> -169*phase(.47,1.03)
-            else -> -162*phase(.67,1.02)
+    private fun Stage.fishing(b: Int) {
+        val x = incoming(267.0,132.0,.378)-when (b) {
+            0 -> 47*go(.505,.814); 3 -> 165*go(.468); else -> 165*go(.628)
         }
-        val y = 149+when (b) { 0 -> 34*phase(.53,.8)-11*arc(.5,.66); 3 -> -31*arc(.47,.72); else -> 0.0 }
-        val angle = hold(.21,.43,.55,.73)
-        val curl = if (b==0) phase(.22,.43) else hold(.22,.43,.57,.72)
-        val tx = x+15-34*curl; val ty = y-11+angle*21
-        val fx = move(71.0,113.0,.16,.43)
+        val y = 149+when (b) { 0 -> 44*linear(.522,.81)-18*jump(.522,.753); 3 -> -32*jump(.484,.691); else -> 0.0 }
+        val lunge = phase(.224,.419)-when (b) {
+            0 -> 0.0; 1 -> phase(.484,.598); 2 -> phase(.485,.688); else -> phase(.482,.607)
+        }
+        val tx = x+15-33*lunge
+        val ty = y-10+19*lunge-if (b==1) 17*jump(.478,.604) else 0.0
+        val fx = blend(75.0,109.0,phase(.197,.437))
         val u = when (b) {
-            0 -> fx-49*phase(.5,.8)
-            1 -> fx+51*phase(.51,.77)
-            2 -> fx+(tx-fx)*phase(.48,.6)
-            else -> fx+149*phase(.5,.97)
+            0 -> fx+(x-132)-19*phase(.575,.729)
+            1 -> blend(blend(fx,tx-5,phase(.451,.477)),130+350*(t-.55),phase(.534,.552))
+            2 -> blend(fx,tx+6,phase(.478,.625))
+            else -> fx+160*go(.506)
         }
-        val v = move(178.0,161.0,.19,.39)+when (b) {
-            0 -> 18*phase(.56,.71)
-            1 -> 18*phase(.65,.82)-32*arc(.51,.75)
-            2 -> -24*abs(sin(PI*linear(.46,.99)*3))
-            else -> -12*arc(.48,.62)
+        val v = 180-18*phase(.193,.427)+when (b) {
+            0 -> 25*phase(.526,.698)
+            1 -> blend((ty-158)*phase(.451,.477),-26+43*linear(.551,.76)-23*jump(.551,.76),phase(.534,.552))
+            2 -> -22*bounce(3*linear(.473,.933))
+            else -> -13*jump(.496,.655)+wave()*phase(.5,.65)
         }
-        if (b==0) splash(104,162,(t-.68)/.19)
-        if (b==1) splash(163,162,(t-.73)/.18)
-        ripple(92,162,(t-.29)/.15)
-        cat(x,y,tx,ty,-1,162); breach(u,v,if (b==0 || b==2) -1 else 1,true)
+        val wet = b==0 && t>.52
+        if (b==0) impact(106,(t-.696)/.181)
+        if (b==1) impact(193,(t-.731)/.152)
+        ripple(94,162,(t-.328)/.15)
+        val bite = if (b==0) phase(.45,.494) else 0.0
+        val lip = u+5-10*phase(.487,.536)
+        cat(x,y,blend(tx,lip,bite),blend(ty,v-4,bite),-1,wet=wet)
+        breach(u,v,if ((b==0 || b==2) && t>.51) -1 else 1)
     }
 
-    // Espinha contínua. Cada vértebra descreve um ponto da curva entre a testa e a brasa.
-    private fun Stage.serpent(x:Double, y:Double, bend:Double, loop:Double, cold:Double = 0.0,
-                               tail:Double = 0.0, ember:Boolean = true, clip:Int = 162) {
+    // Uma espinha só, inclusive para os passageiros. Em s=0 fica a cabeça,
+    // em s=1 a ponta fria. A crista quente e o seu reflexo percorrem o corpo.
+    private fun boneX(x: Double, s: Double, loop: Double) =
+        x+blend(-46*s, -14*(1-cos(2*PI*s))+4*s,loop)
+    private fun Stage.boneY(y: Double, s: Double, loop: Double, arch: Double, tail: Double) =
+        y+blend(-3.1*(1+sin(10*s-sec*4.2))*sin(PI*s)-arch*sin(PI*s),
+            10*sin(2*PI*s)-5*s,loop)+tail*s*s*s
+
+    private fun Stage.serpent(x: Double, y: Double, loop: Double = 0.0, arch: Double = 0.0,
+                              cold: Double = 0.0, tail: Double = 0.0, ember: Boolean = true,
+                              relight: Double = 0.0, water: Boolean = false) {
         focus(x,y-5)
-        for (j in 17 downTo 1) {
-            val a = j/17.0
-            val angle = 2*PI*a
-            val xx = x-40*a*(1-loop) - 14*(1-cos(angle))*loop
-            val yy = y-2 + sin(8*a-sec*5)*3*(1-loop) - sin(PI*a)*bend +
-                loop*(10*sin(angle)-3*a) + tail*a*a
-            sprite(xx,yy,if (1-a<cold) A.scaleCool else A.scale,clip=clip)
-            if (j==17 && ember) sprite(xx,yy-2,if (cold>0) A.coal else A.flame,clip=clip)
-        }
-        sprite(x,y,A.snake,clip=clip)
-    }
-    private fun Stage.embers(b:Int) {
-        val x = pass(130.0,.39,.67)
-        val y = 146+wave()+if (b==3) 35*phase(.55,.85) else 0.0
-        val dip = 18*hold(.23,.34,.4,.5)
-        val loop = if (b==0) hold(.45,.6,.66,.78) else 0.0
-        val cold = .52*phase(.34,.45)*(1-when (b) { 0 -> phase(.58,.65); 1 -> phase(.48,.76); 2 -> phase(.55,.66); else -> 0.0 })
-        splash(88,162,(t-.34)/.13)
-        if (b==2) {
-            val u = 90+91*phase(.6,.9)
-            val v = 179-18*phase(.47,.6)+18*phase(.72,.9)
-            breach(u,v); ripple(90,162,(t-.56)/.15)
-            if (t>=.5) sprite(u,140+(v-6-140)*phase(.5,.6),A.coal,clip=162)
-        }
-        val drag = if (b==3) 20*phase(.47,.66) else 0.0
-        serpent(x,y,4.0,loop,cold,dip+drag,b!=2 || t<.5)
-        if (b==3) splash(123,162,(t-.68)/.18)
-    }
-    private fun Stage.hatch(b:Int) {
-        val x = pass(129.0,.38,.69)
-        val y = 145+wave()
-        val curl = hold(.32,.47,.58,.72)
-        val ex = move(253.0,115.0,-.03,.33)
-        val q = phase(.51,.69)
-        val u = if (b==2) ex+145*phase(.56,1.0) else ex-26*phase(.52,.69)
-        val v = 149+if (b==2) 13*q else 21*phase(.54,.73)
-        shadow(x-18,150,28); serpent(x,y,4.0,curl)
-        sprite(u,v,if (t<.51) A.egg else A.shell,clip=162)
-        if (b==2) ripple(u,162,(t-.65)/.17)
-        if (t>=.48) {
-            val f = phase(.48,.58)
-            val bx = when (b) { 0 -> ex+141*phase(.55,.97); 1 -> ex+(x-ex)*q; 2 -> u; else -> ex+(x-19-ex)*q+10*q*sin(sec*4) }
-            val by = 150-10*f+when (b) {
-                0 -> -39*phase(.53,.72)+3*sin(sec*6)*q
-                1 -> -6*q-12*arc(.54,.69)
-                2 -> v-149+5*f
-                else -> -5*q-abs(cos(sec*4))*10*q
+        for (j in 36 downTo 1) {
+            val s = j/36.0
+            val xx = boneX(x,s,loop)
+            val yy = boneY(y,s,loop,arch,tail)
+            val dark = s>1-cold && s<=1-relight
+            val heat = .5+.5*sin(sec*7-15*s)
+            if (j%4==0 && yy<172) {
+                if (water || yy>151) {
+                    wake(xx,yy,9,if (dark) 'b' else if (heat>.5) 'y' else 'o')
+                } else {
+                    shadow(xx,150,6)
+                    if (!dark && yy>141) {
+                        line(xx-2,150,xx+1,150,if (heat>.42) 'o' else 'a')
+                        dot(xx,151,'r')
+                    }
+                }
             }
-            chick(bx,by,b==0 || t in .53.. .66,clip=if (t<.54) 144 else 233)
+        }
+        for (j in 36 downTo 1) {
+            val s = j/36.0
+            val xx = boneX(x,s,loop)
+            val yy = boneY(y,s,loop,arch,tail)
+            val dark = s>1-cold && s<=1-relight
+            val heat = .5+.5*sin(sec*7-15*s)
+            if (j%6==3 && !dark && j>=6) sprite(xx,yy-2-heat*2,A.hot,clip=162)
+            sprite(xx,yy,when { dark -> A.scaleCool; heat>.72 -> A.coalGlow; else -> A.scale },clip=162)
+            if (j==36 && ember) sprite(xx,yy-3,if (dark) A.coal else A.flame,clip=162)
+        }
+        sprite(x-3,y-7+sin(sec*9),A.crest,clip=162)
+        sprite(x,y,A.snake,clip=162)
+        if (sin(sec*5)>.45 && y<=162) {
+            line(x+5,y-3,x+8,y-3,'o'); dot(x+9,y-4,'r'); dot(x+9,y-2,'r')
         }
     }
-    private fun Stage.bridge(b:Int) {
-        val x = move(294.0,142.0,-.035,.38)+155*phase(.69,1.03)
-        val y = 162+wave()+if (b==1) 23*hold(.46,.58,.75,.88) else 0.0
-        val arch = when (b) { 0 -> 24*hold(.46,.57,.71,.83); 2 -> 14*arc(.47,.64); else -> 0.0 }
-        val u = move(-20.0,101.0,-.04,.39)
-        val v = 162+wave()
-        val bx = when (b) { 3 -> u+(x-u)*phase(.46,.66); else -> u+165*phase(.5,1.02) }
-        val by = when (b) { 2 -> v-38*arc(.47,.77); 3 -> v-10*phase(.46,.66)-15*arc(.46,.66); else -> v }
-        reflect(bx,162,12)
-        if (b==0 || b==2) sprite(bx,by,A.boat)
-        serpent(x,y,arch,0.0)
-        if (b==1 || b==3) sprite(bx,by,A.boat)
-        if (b==1) ripple(x-19,162,(t-.5)/.17)
-        if (b==2) splash(bx,162,(t-.77)/.14)
+    private fun Stage.embers(b: Int) {
+        val drag = if (b==3) phase(.467,.718) else 0.0
+        val x = pass(134.0,.375,.673)+17*go(.673)-26*drag
+        val dip = 19*hold(.223,.347,.362,.452)+34*drag
+        val loop = if (b==0) hold(.46,.611,.654,.799) else 0.0
+        val y = 149-9*loop+if (b==3) 39*phase(.59,.847) else 0.0
+        val cold = .69*phase(.318,.451)*(1-when (b) {
+            0 -> phase(.717,.771); 1 -> phase(.496,.747); 2 -> phase(.586,.749); else -> 0.0
+        })
+        val relight = if (b==0) phase(.607,.749) else 0.0
+        val drip = .531
+        impact(75,(t-.301)/.137)
+        if (b==2) {
+            val u = 88+92*go(.613,.922)
+            val v = 179-18*hold(.473,.594,.686,.874)
+            breach(u,v); ripple(88,162,(t-.559)/.147)
+            val fall = linear(drip,.598)
+            if (t>=drip) sprite(u,blend(146.0,v-6,fall*fall),A.coal,clip=162)
+        }
+        serpent(x,y,loop,3.0,cold,dip,b!=2 || t<drip,relight)
+        if (b==3) { ripple(82,162,(t-.551)/.142); impact(110,(t-.69)/.18) }
+    }
+    private fun Stage.hatch(b: Int) {
+        val x = pass(131.0,.363,.663)+17*go(.663)
+        val curl = hold(.306,.467,.576,.713)
+        val y = 149-9*curl
+        val ex = incoming(260.0,119.0,.373)
+        val q = linear(.551,.689)
+        val u = if (b==2) ex+155*go(.555) else ex-27*go(.56,.738)
+        val v = 149-7*curl+if (b==2) 13*q-4*parabola(q)+wave()*q else 23*linear(.556,.758).pow(2)
+        serpent(x,y,curl)
+        if (b==2) { wake(u,v,10); ripple(148,162,(t-.696)/.176) }
+        val crack = phase(.449,.513)
+        if (crack>0) {
+            val rise = phase(.467,.554)
+            val s = .5+.24*sin(sec*4)
+            val bx = when (b) {
+                0 -> ex+151*go(.548)
+                1 -> blend(ex,x,q)
+                2 -> u
+                else -> blend(ex,boneX(x,s,curl),q)
+            }
+            val by = when (b) {
+                0 -> 151-7*curl-10*rise-34*phase(.541,.718)+3*sin(sec*5)*q
+                1 -> blend(151-7*curl-10*rise,y-11,q)-13*parabola(q)
+                2 -> v+1-5*rise
+                else -> blend(151-7*curl-10*rise,boneY(y,s,curl,0.0,0.0)-7,q)-11*parabola(q)-9*bounce(5*linear(.689,.979))
+            }
+            chick(bx,by,(b==0 && rise>.64) || (b!=2 && q>0 && q<1),clip=if (rise<.91) (v-3).roundToInt() else 162)
+        }
+        sprite(u,v,when { crack<.11 -> A.egg; crack<.86 -> A.crack; else -> A.shell },clip=162)
+    }
+    private fun Stage.bridge(b: Int) {
+        val coast = incoming(-26.0,150.0,.419)+24*(t-.419)
+        val x = coast+146*go(if (b==3) .672 else .743)
+        val y = 162+wave()+if (b==1) 25*hold(.465,.568,.734,.877) else 0.0
+        val arch = when (b) { 0 -> 25*hold(.451,.568,.758,.899); 2 -> 14*jump(.479,.644); else -> 0.0 }
+        val nose = coast-53-55*ramp(1-linear(.0,.414))
+        val rider = linear(.47,.702)
+        val u = when (b) {
+            3 -> blend(nose,x,rider)
+            2 -> nose+177*linear(.477,.993)
+            else -> nose+187*go(.492,.991)
+        }
+        val v = when (b) {
+            2 -> 162+wave()-39*jump(.477,.744)
+            3 -> blend(y,boneY(y,1-rider,0.0,0.0,0.0)-7-4*rider,phase(.47,.519))
+            else -> 162+wave()
+        }
+        val buoy = 2*arc(.411,.468)
+        wake(u,v,15)
+        if (b==0) sprite(u,v+buoy,A.boat)
+        serpent(x,y,arch=arch,water=true)
+        if (b!=0) sprite(u,v+buoy,A.boat)
+        ripple(104,162,(t-.415)/.12)
+        if (b==1) ripple(132,162,(t-.5)/.17)
+        if (b==2) impact(196,(t-.744)/.14)
     }
 
-    private fun Stage.curupira(x:Double, y:Double, look:Int, reach:Double, ride:Boolean = false) {
+    // Os pés são virados, não a marcha. O olhar muda independentemente dos
+    // calcanhares; mão e carga atravessam o tronco juntas quando ele se vira.
+    private fun Stage.curupira(x: Double, y: Double, look: Int, hx: Double, hy: Double,
+                               ride: Double = 0.0, kick: Double = 0.0, run: Double = x, squat: Double = 0.0) {
         focus(x,y-12)
-        if (!ride) shadow(x,150,11)
-        val step = if (ride) 0.0 else sin(x*.37)
-        for (i in -1..1 step 2) {
-            val u = x+i*(2+step*2)
-            val v = y-max(0.0,step*i)*3
-            arm(x+i,y-6,u,v-1,'j'); sprite(u-look,v,A.backFoot,look)
+        if (ride<.9) shadow(x,150,11)
+        val hip = y-6+2*squat
+        for (i in 0..1) {
+            val s = stride(run+i*7)
+            val step = if (i==0) kick else 0.0
+            val u = x+blend(plant(s),i*5-2.0,ride)*(1-step)+step*6
+            val v = y-lift(s)*(1-ride)-step*3
+            arm(x+i*2-1,hip,u,v-1,'j'); sprite(u-1,v,if (step>.3) A.heel else A.backFoot)
         }
-        sprite(x,y-5-abs(step),A.ranger,look)
-        arm(x-look,y-10,x+look*(4+reach*4),y-7-reach*5,'j')
+        val bob = abs(sin(run*PI/7))*(1-ride)
+        sprite(x,hip+1-bob,A.ranger,look)
+        arm(x-look,hip-4,hx,hy,'j')
     }
-    private fun Stage.tracks(b:Int) {
-        val back = if (b==2) 50*hold(.47,.64,.65,.86) else 0.0
-        val x = pass(131.0,.4,.69)-back
-        val look = if (t in .38.. .65) -1 else 1
+    private fun Stage.tracks(b: Int) {
+        val back = if (b==2) 53*hold(.477,.665,.696,.884) else 0.0
+        val x = pass(133.0,.401,.688)-back
+        val turn = hold(.357,.419,.669,.753)
+        val look = if (turn>.5) -1 else 1
+        val hx = x+7-14*turn
+        val stoop = if (b==2) hold(.46,.494,.661,.728) else 0.0
+        val hy = 141+5*stoop-4*arc(.352,.456)-if (b==2) 3*phase(.661,.755) else 0.0
+        curupira(x,149.0,look,hx,hy,squat=stoop)
         for (i in 0..3) {
-            val ox = 74.0+12*i
-            val seed = .245+i*.027
-            val grow = phase(seed,seed+.13)
-            val pickup = phase(.5+.035*(3-i),.63+.035*(3-i))
-            val sway = sin(sec*3+i)
-            val height = when (b) {
-                0 -> 9*grow*(1-phase(.63,.8))
-                1 -> 9*grow
-                2 -> 9*grow*(1-pickup*.4)
-                else -> grow*(9+15*phase(.46,.61)-13*arc(.61,.82))*(1-phase(.8,.94))
+            val ox = 72.5+14*i
+            // Na ida o pé em apoio cobre esta pegada. A planta espera o pé passar.
+            val seed = .236+i*.0283
+            val grow = phase(seed,seed+.114)
+            val lean = 1.8*sin(sec*3+i)
+            val follow = phase(.486+i*.009,.632+i*.009)
+            val pickTime = when (i) { 3 -> .533; 2 -> .572; 1 -> .607; else -> .653 }
+            val pick = if (b==2) phase(pickTime-.016,pickTime+.023) else 0.0
+            val fly = if (b==0) go(.56+i*.026,.891+i*.032) else 0.0
+            val bow = if (b==3) arc(.621+i*.012,.802+i*.012) else 0.0
+            val shrink = when (b) {
+                0 -> phase(.621+i*.021,.819+i*.023)
+                3 -> phase(.798+i*.01,.923+i*.01)
+                else -> 0.0
             }
+            val h = grow*(1-shrink)*(8+if (b==3) 15*phase(.462,.617)-11*bow else 0.0)
             val u = when (b) {
-                1 -> ox+(x-12*(4-i)-ox)*phase(.49,.67)+55*phase(.8,.99)
-                2 -> ox+(x-7+14*phase(.62,.69)-ox)*pickup
+                1 -> blend(ox,x-12*(4-i),follow)+12*go(.818)
+                2 -> blend(ox,hx,pick)
                 else -> ox
             }
-            val v = when (b) { 1 -> 149-abs(sin(sec*7+i))*4*phase(.49,.64); 2 -> 149-11*pickup; else -> 149.0 }
-            val bend = sway+when (b) { 2 -> (i-2)*3*pickup; 3 -> 10*arc(.61,.82); else -> 0.0 }
-            val retreat = if (b==3) 8*phase(.86,.93) else 0.0
-            if (grow>0 && height>.5) {
-                line(u,v,u+bend,v-height,'m')
-                val flower = b==0 && t>.495+i*.02
-                val fly = if (flower) phase(.58+i*.024,.86+i*.035) else 0.0
-                sprite(u+bend+fly*194,v-height+8*(1-grow)+retreat-fly*(49-i*7),if (flower) A.yellow else A.twig,clip=v.roundToInt())
-            } else if (b==0 && t>.63) {
-                val fly = phase(.58+i*.024,.86+i*.035)
-                sprite(u+bend+fly*194,v-fly*(49-i*7),A.yellow)
+            val v = when (b) {
+                1 -> 149-5*bounce((u-ox)/13)*follow
+                2 -> blend(149.0,hy,pick)
+                else -> 149.0
+            }
+            val bend = lean*grow+(i-1.5)*3.2*pick+13*bow
+            if (h>.4) {
+                line(u,v,u+bend,v-h,'m'); line(u+1,v,u+bend+1,v-h,'g')
+                sprite(u+bend,v-h+5+7*(1-grow+shrink),A.twig,clip=v.roundToInt())
+            }
+            val bloom = phase(.408+i*.021,.497+i*.021)
+            if (bloom>0 && (b==0 || h>.4)) {
+                val px = u+bend+193*fly
+                val py = v-h+5*(1-bloom)+(if (b==0) -8*shrink else 7*shrink)-fly*(51-i*6)+5*fly*sin(sec*5+i)
+                sprite(px,py,if (bloom<.55) A.bud else A.yellow,clip=v.roundToInt())
             }
         }
-        val hand = arc(.4,.57)
-        curupira(x,149.0,look,if (b==2) hand+(1-hand)*phase(.47,.56) else hand)
     }
-    private fun Stage.acorn(b:Int) {
-        val x = pass(104.0,.39,.66)
-        val y = 149-when (b) { 0 -> 6*arc(.45,.55); 3 -> 10*phase(.48,.63)+13*arc(.48,.63); else -> 0.0 }
-        val q = phase(.46,.63)
-        val ox = move(258.0,113.0,-.04,.4)
-        val u = when (b) { 1 -> ox+(x+8-ox)*q; 3 -> ox+(x-ox)*q; else -> ox+152*phase(.48,.99) }
-        val v = 149+when (b) {
-            0 -> -34*arc(.48,.7)-17*arc(.7,.85)-7*arc(.85,.95)
-            1 -> -10*q
-            2 -> 13*q-9*arc(.46,.63)+wave()*q
-            else -> 0.0
+    private fun Stage.acorn(b: Int) {
+        val climb = if (b==3) linear(.488,.638) else 0.0
+        val x = pass(105.0,.412,.605)+10*climb
+        val y = 149-10*climb-16*parabola(climb)
+        val bend = hold(.345,.44,.471,.558)
+        val kick = if (b==0 || b==2) arc(.455,.548) else 0.0
+        val hx = x+6+4*bend
+        val hy = y-8+4*bend
+        val q = if (b==1) phase(.461,.578) else 0.0
+        val ox = incoming(267.0,115.0,.408)
+        val u = when (b) {
+            1 -> blend(ox,hx,q)
+            3 -> blend(ox,x,phase(.566,.643))
+            else -> ox+153*linear(.492,1.0)
         }
-        if (b==1) stem(u,v-8,10*phase(.61,.76),2.0,A.twig)
-        if (b==2) ripple(u,162,(t-.63)/.15)
-        if (b!=2 || t<.55) shadow(u,150,7)
-        sprite(u,v,A.nut,if (sin(u*.32)>0 || b==1 && t>.49) 1 else -1)
-        curupira(x,y,1,q,b==3 && t>.62)
+        val drop = linear(.492,.639)
+        val v = when (b) {
+            0 -> 149-31*jump(.492,.704)-14*jump(.704,.845)-6*jump(.845,.93)
+            1 -> blend(149.0,hy+1,q)
+            2 -> 149+13*drop-9*parabola(drop)+wave()*drop+2*arc(.639,.695)
+            else -> 149.0
+        }
+        if (b==2) { ripple(159,162,(t-.639)/.164); wake(u,v,10,'y') }
+        if (b!=2 || t<.613) shadow(u,150,7)
+        if (b==1) stem(u,v-8,11*phase(.585,.758),2.0,A.twig)
+        val spin = if (b==1 && t>.41 || b==2 && drop>=1) 0 else floor(u/4).toInt().mod(4)
+        sprite(u,v,when (spin) { 0 -> A.nut; 2 -> A.nutDown; else -> A.nutSide },if (spin==3) -1 else 1)
+        curupira(x,y,1,hx,hy,ride=if (b==3) arc(.488,.638) else 0.0,kick=kick,run=x+(u-115)*climb,squat=bend)
     }
-    private fun Stage.walkingTree(b:Int) {
-        val x = pass(98.0,.38,.65)
-        val q = phase(.47,.67)
-        val tree = move(257.0,109.0,-.02,.39)
-        val u = tree+when (b) { 0 -> (x-22-tree)*q; 1 -> (x+7-tree)*q; 2 -> 150*phase(.56,.99); else -> 158*phase(.72,1.0) }
-        val v = 149-9*arc(.38,.52)+when (b) {
-            0 -> -16*arc(.47,.67)
-            2 -> 13*phase(.51,.64)
-            else -> 0.0
+    private fun Stage.walkingTree(b: Int) {
+        val x = pass(98.0,.381,.65)
+        val grow = phase(.432,.641)
+        val carried = hold(.359,.39,.455,.543)
+        val ride = if (b==1) linear(.496,.652) else 0.0
+        val bow = if (b==3) arc(.62,.794) else 0.0
+        val u = incoming(261.0,109.0,.387)+when (b) {
+            0 -> (x-24-109)*phase(.498,.68)
+            1 -> max(0.0,x-98)
+            2 -> 157*go(.536)
+            else -> 161*go(.679)
         }
-        val h = 6+18*q-if (b==3) 12*arc(.66,.82) else 0.0
-        val wind = if (b==2) 7*q else 2*sin(sec*3)*q
-        val top = u+wind
-        val y = 149-if (b==1) 14*q+19*arc(.47,.67) else 0.0
-        if (b==2 && t>.62) reflect(u,162,14) else shadow(u,150,13)
+        val slip = if (b==2) linear(.518,.636) else 0.0
+        val v = 149-8*jump(.389,.526)+13*slip+wave()*slip-when (b) {
+            0 -> 15*jump(.503,.683); 1 -> -3*arc(.65,.709); else -> 0.0
+        }
+        val h = 7+20*grow-11*bow
+        val top = u+if (b==2) 9*grow else 1.6*sin(sec*3)*grow+8*bow
+        val seat = v-h+12*grow
+        val y = blend(149.0,seat,ride)-18*parabola(ride)
+        val hx = blend(x+6,u-2,carried)
+        val hy = blend(y-8,v-4,carried)
+        if (slip>0) wake(u,v,15,'g') else shadow(u,150,14)
         for (i in -1..1) {
-            val foot = u+i*5+sin(u*.5+i*PI)*q*2
-            line(u,v-5,foot,v-q*abs(sin(u*.5+i))*3,'k')
-            val branch = top+i*8*q
-            val end = v-h+abs(i)*5*q
-            line(u,v-h*.55,branch,end,'k')
+            val s = stride(u+7*i)
+            val foot = u+i*5+plant(s)*(1-slip)
+            val fy = v-lift(s)*(1-slip)
+            line(u,v-6,foot,fy,'k'); line(foot,fy,foot+2,fy,'j')
+        }
+        if (b==1) {
+            line(u,seat-2,u-16*grow,seat,'k'); line(u,seat-1,u-16*grow,seat+1,'j')
+        }
+        for (i in -1..1) {
+            val branch = top+i*9*grow
+            val end = v-h+abs(i)*5*grow
+            line(u,v-h*.55,branch,end,'k'); line(u+1,v-h*.55,branch+1,end,'j')
             sprite(branch,end+2,A.leaves,clip=v.roundToInt())
-            if (q>.25) sprite(branch,end, A.yellow,clip=(end-6+7*q).roundToInt())
+            if (grow>.11) sprite(branch,end,A.yellow,clip=(end-6+7*grow).roundToInt())
         }
         line(u,v-3,top,v-h,'j'); line(u-1,v-3,top-1,v-h,'k')
-        if (b==3 && t>.65) {
-            val launch = phase(.65,.98)
-            chick(110-142*launch,v-h-1-37*launch,true,-1,(v-h-7+9*phase(.65,.73)).roundToInt())
+        if (b==3 && t>.575) {
+            val launch = linear(.684,.994)
+            val bx = blend(top,116-148*launch,phase(.679,.719))
+            val by = blend(v-h-7,106+3*sin(sec*4),phase(.684,.819))-9*jump(.684,.814)
+            chick(bx,by,launch>0,-1,(by-8+9*phase(.575,.647)).roundToInt())
         }
-        curupira(x,y,1,hold(.32,.39,.48,.6),b==1 && t>.56)
+        curupira(x,y,1,hx,hy,ride=if (b==1) phase(.493,.589) else 0.0,squat=arc(.337,.389))
     }
 
-    // O farol se move com a concha. As antenas ficam apontadas para a visita.
-    private fun Stage.snail(x:Double, y:Double, dim:Double = 0.0, watch:Double = 0.0) {
+    // Faixas de luz na água, não um halo no céu. A janela, a ponta da
+    // antena e o patamar da casa são pontos de montagem da própria concha.
+    private fun Stage.antenna(y: Double) = y-12+1.2*sin(sec*3+1)
+    private fun Stage.snail(x: Double, y: Double, dim: Double = 0.0, watch: Double = 0.0) {
         focus(x,y-10)
-        if (y<174) reflect(x,162,17)
-        if (y<166) for (i in 0..1) {
+        wake(x,y,19)
+        val beam = ((1-dim)*(1-phaseDepth(y))*15).roundToInt()
+        for (j in 0..3) {
+            val w = beam*(4-j)/6
+            val u = x-2+2*sin(sec*3+j*1.4)
+            for (i in -w until w) if ((i+j) and 3 != 1) dot(u+i,164+2*j,if (j<2) 'f' else 'y')
+        }
+        for (i in 0..1) {
             val tip = x+5+i*6+watch*2
-            val h = y-11-i+sin(sec*3+i)
-            line(x+6,y-4,tip,h,'i'); rect(tip-1,h-1,3,3,'i'); dot(tip,h,'f')
+            val h = y-11-i+1.2*sin(sec*3+i)
+            if (h<162) {
+                val wet = ((162-h)/(y-4-h)).coerceIn(0.0,1.0)
+                line(blend(tip,x+6,wet),min(162.0,y-4),tip,h,'i')
+            }
+            sprite(tip,h+1,A.eye,clip=162)
         }
         sprite(x,y,A.snail,clip=162); sprite(x-2,y-10,A.lantern,clip=162)
         if (dim>0) sprite(x-2,y-13,A.dim,clip=min(162,(y-16+dim*3).roundToInt()))
+        if (y<164) {
+            line(x-10,162,x-6,162,'l'); dot(x+8,162,'w')
+        }
     }
-    private fun Stage.butterfly(x:Double, y:Double, lit:Boolean = false, landed:Boolean = false) {
+    private fun phaseDepth(y: Double) = ((y-163)/14).coerceIn(.0,1.0)
+    private fun Stage.butterfly(x: Double, y: Double, lit: Boolean = false, landed: Boolean = false) {
         val open = landed || sin(sec*13)>-.35
-        sprite(x,y,if (open) A.moth else ".ii/ivvi/ivwi/ivpi/.ii")
+        sprite(x,y,if (open) { if (lit) A.lightWings else A.moth } else ".ii/ivvi/ivwi/ivpi/.ii")
         if (lit) rect(x-1,y-4,3,3,'y')
     }
-    private fun Stage.light(b:Int) {
-        val x = pass(112.0,.41,.65)
-        val dive = if (b==2) 25*hold(.48,.58,.62,.73) else 0.0
+    private fun Stage.light(b: Int) {
+        val x = incoming(-26.0,99.0,.421)+59*(t-.421)+137*go(.64)
+        val dive = if (b==2) 26*hold(.486,.59,.613,.741) else 0.0
         val y = 162+wave()+dive
-        val dark = hold(.36,.44,.5,if (b==2) .68 else .57)
-        val q = phase(.47,.65)
-        val mx = move(251.0,110.0,.0,.38)
-        val my = move(102.0,149.0,.0,.38)+4*sin(sec*4)*(1-phase(.28,.38))
-        val u = when (b) { 0 -> mx-134*phase(.47,.93); 1 -> mx+(x+18-mx)*q; 2 -> mx+(x-2-mx)*phase(.69,.85); else -> mx+(x+13-mx)*q }
+        val dark = phase(.393,.441)-when (b) {
+            1 -> 0.0; 2 -> phase(.678,.749); else -> phase(.478,.544)
+        }
+        val q = phase(.469,.644)
+        val land = phase(.302,.395)
+        val mx = blend(incoming(262.0,96.0,.398),x-2,land)
+        val my = blend(104+6*sin(sec*4)+40*phase(.165,.389),y-12,land)
+        val u = when (b) {
+            0 -> mx-317*go(.48)
+            1 -> mx+(23+4*sin(sec*3))*q
+            2 -> mx+q*(13*cos(sec*2.6))
+            else -> mx+15*q
+        }
         val v = when (b) {
-            0 -> my-42*q+4*sin(sec*4)*q
-            1 -> my-12*q+3*sin(sec*4)*q
-            2 -> my-15*arc(.47,.74)-11*phase(.8,.96)
-            else -> my+(y-13-my)*q-12*arc(.47,.65)
+            0 -> my-45*q+4*sin(sec*4)*q
+            1 -> my-13*q+3*sin(sec*4)*q
+            2 -> my-dive-14*jump(.47,.762)-21*phase(.779,.933)
+            else -> blend(my,antenna(y)-1,q)-13*jump(.469,.644)
         }
-        if (b==2) { ripple(x,162,(t-.47)/.12); ripple(x,162,(t-.67)/.14) }
-        snail(x,y,dark,q); butterfly(u,v,b==1 && t>.5,t in .38.. .49 || b==3 && t>.65)
+        if (b==2) { ripple(107,162,(t-.505)/.132); ripple(118,162,(t-.671)/.147) }
+        snail(x,y,dark,q)
+        butterfly(u,v,b==1 && t>.479,t in .391.. .481 || b==3 && t>.644)
     }
-    private fun Stage.leak(b:Int) {
-        val x = pass(111.0,.38,.58)
-        val y = 162+wave()
-        val q = phase(.48,.66)
-        val u = move(256.0,109.0,.0,.36)+when (b) {
-            0 -> -136*phase(.7,1.0)
-            1 -> 156*phase(.6,.98)
-            2 -> (x-2-109)*q
-            else -> (x+23-109)*q
+    private fun Stage.leak(b: Int) {
+        // Cada gota conserva a posição de emissão, mesmo se a nuvem mudar
+        // de rumo. O telhado intercepta a queda, sem esticar a chuva até o chão.
+        val duration = tales[19].seconds
+        fun at(q: Double, a: Double, b: Double) = ((q-a)/(b-a)).coerceIn(.0,1.0)
+        fun ease(q: Double, a: Double, b: Double): Double {
+            val u = at(q,a,b)
+            return u*u*(3-2*u)
         }
-        val v = 121+wave()+if (b==2) 28*hold(.46,.62,.72,.9) else 0.0
-        val stop = if (b==0 || b==2) 162.0-20*hold(.2,.33,.55,.64) else y-20+22*q
-        for (i in 0..2) {
-            val a = (sec*1.8+i/3.0)%1.0
-            val h = v+4+(stop-v-3).coerceAtLeast(0.0)*a
-            if (h<stop && (b==0 || t<.54)) line(u+i*5-5,h-3,u+i*5-5,h,'l')
+        fun house(q: Double) = 106-137*ramp(1-at(q,.0,.39))+46*(q-.39)+147*ramp(at(q,.582,1.0))
+        fun cloud(q: Double): Double {
+            val before = 104+168*ramp(1-at(q,.0,.391))
+            val shift = ease(q,.477,.678)
+            val hit = house(q)-2
+            return blend(before,hit,ease(q,.287,.379))+when (b) {
+                0 -> -320*ramp(at(q,.471,1.0))
+                1 -> -321*ramp(at(q,.55,1.0))
+                2 -> 4*sin(q*duration*7)*shift
+                else -> 27*shift
+            }
+        }
+        fun height(q: Double) = 121+.8*sin(q*duration*3.2)+when (b) {
+            2 -> 29*(ease(q,.469,.607)-ease(q,.737,.894))
+            3 -> 27*sin(PI*at(q,.466,.609))-8*ease(q,.617,.799)
+            else -> 0.0
+        }
+        val x = house(t)
+        val y = 162+wave()
+        val q = phase(.477,.678)
+        val u = cloud(t)
+        val v = height(t)
+        val end = when (b) { 0 -> 1.0; 1 -> .55; 2 -> .484; else -> .521 }
+        for (i in -2..2) {
+            val age = pitch(sec*.96+i*.21)
+            val birth = t-age/(.96*duration)
+            if (birth<0 || birth>end) continue
+            val px = cloud(birth)+3*i+age*2
+            val fall = min(1.0,age/.82)
+            val h = blend(height(birth),162.0,fall*(.43+.57*fall))
+            val roof = abs(px-house(min(t,birth+.041))+2)
+            if (roof<6 && h>y-21+roof*.8) continue
+            if (age<.82) {
+                line(px,h-3,px,h,'l'); dot(px,h,'w')
+            } else {
+                val ring = (age-.82)*21
+                dot(px-ring,162,'l'); dot(px+ring,162,'l')
+            }
         }
         snail(x,y,watch=q)
-        if (b==0) ripple(u,162,(t-.68)/.15)
-        if (b==1) stem(x-2,y-20,12*phase(.47,.67),2.0,A.twig)
+        if (b==1) stem(x-2,y-20,14*phase(.486,.698),2.0,A.bulb)
         if (b==3) {
-            val k = phase(.46,.56)
-            if (k>0) cord(x+13,y-12,x+13+(u-x-13)*k,y-12+(v-y+12)*k,4*k,'f')
+            val k = phase(.48,.527)
+            if (k>0) cord(u,v,u+(x+11+2*q-u)*k,blend(v,antenna(y),k),5*q,'l')
         }
         sprite(u,v,A.cloud)
     }
-    private fun Stage.backDoor(b:Int) {
-        val x = pass(127.0,.36,.72)
+    private fun Stage.backDoor(b: Int) {
+        val x = incoming(-34.0,119.0,.378)+53*(t-.378)+157*go(.702)
         val y = 162+wave()
-        val out = phase(.35,.54)-if (b==2) phase(.61,.78) else 0.0
-        val door = phase(.28,.35)-if (b==2) phase(.77,.84) else phase(.58,.67)
-        val u = x-3-24*out+when (b) { 0 -> -184*phase(.58,.96)-130*phase(.72,1.0); 3 -> -297*phase(.6,.99); else -> 0.0 }
-        val v = y-3+3*out-if (b==0) 49*phase(.59,.78) else 0.0
-        val plank = hold(.32,.39,if (b==2) .76 else .55,if (b==2) .84 else .65)
+        val out = phase(.387,.551)-if (b==2) phase(.621,.769) else 0.0
+        val door = phase(.269,.349)-if (b==2) phase(.777,.84) else phase(.587,.673)
+        val travel = if (b==0 || b==3) phase(.537,.639) else 0.0
+        val u = blend(x-3-24*out,102-300*(t-.549),travel)
+        val v = y-3+3*out+when (b) {
+            0 -> -46*phase(.595,.799)+3*travel*sin(sec*5)
+            1 -> 1.3*sin(sec*3)*phase(.55,.632)
+            else -> 0.0
+        }
+        val plank = hold(.302,.385,if (b==2) .773 else .56,if (b==2) .837 else .659)
         snail(x,y)
         if (door>0) {
             val h = (door*8).roundToInt()
-            rect(x-6,y-2-h,7,h,'k'); line(x-6,y-2-h,x,y-2-h,'h')
+            rect(x-7,y-2-h,9,h,'k'); line(x-7,y-2-h,x+1,y-2-h,'h')
+            line(x-7,y-2-h,x-7,y-2,'o')
         }
         if (plank>0) {
             line(x-5,y-3,x-5-22*plank,y-3+3*plank,'i')
             line(x-5,y-4,x-5-22*plank,y-4+3*plank,'h')
+            for (i in 1..5) if (i*4<22*plank) dot(x-4-4*i,y-4+i*.55,'k')
         }
-        if (b==1 && out>0) cord(x-6,y-4,u,v-4,3.0,'f')
+        if (b==1 && out>0) cord(x-6,y-4,u,v-4,2.0,'f')
         if (out>0) {
-            if (b==0 && t>.56) for (i in -1..1 step 2) sprite(u+i*5,v-3,if (sin(sec*12)>0) A.wing else A.wingLow,-i)
-            if (b==3) stem(u,v-7,8*phase(.54,.65),0.0,A.leaf)
-            sprite(u,v+8*(1-out),A.cabin,clip = v.roundToInt())
+            val visible = (out*3).coerceAtMost(1.0)
+            if (out>.7) wake(u,147+15*(out-.7)/.3+(v-y),10,'y')
+            if (b==0) for (i in -1..1 step 2) {
+                val spread = phase(.553,.601)
+                val beat = sin(sec*13)
+                if (spread>0) sprite(u+i*6*spread,v-3-2*beat*spread,if (beat>.1) A.wing else A.wingLow,-i)
+            }
+            if (b==3) stem(u,v-6,9*phase(.542,.657),0.0,A.sproutSail)
+            sprite(u,v+8*(1-visible),A.cabin,clip=min(162,v.roundToInt()))
         }
     }
 
-    private fun Stage.bruma(x:Double, y:Double, flap:Double, snout:Double = 0.0, sleep:Boolean = false) {
-        focus(x,y-8)
-        val beat = -.8+flap*(.8+sin(sec*10))
-        if (y>=143) shadow(x,150,15)
-        for (i in -1..1 step 2) {
-            val leg = x+i*5
-            val foot = leg-2*flap+sin(x*.42)*i*2*(1-flap)
-            line(leg,y-4,foot,y,'i'); line(leg+1,y-4,foot+1,y,'s'); line(foot,y,foot+2,y,'i')
-        }
-        sprite(x,y-3,A.tapir)
-        val tip = x+11+snout*2
-        line(x+7,y-7,tip,y-4-snout*4,'i'); line(x+7,y-8,tip,y-5-snout*4,'c')
-        dot(tip,y-5-snout*4,'i')
-        val wing = when { beat>.5 -> A.high; beat>-.5 -> A.mid; else -> A.low }
-        sprite(x-5,y-7-beat*3,wing)
-        if (sleep) line(x+4,y-9,x+7,y-9,'i')
-    }
-    private fun Stage.sneeze(b:Int) {
-        val x = pass(99.0,.36,.66)-6*arc(.41,.52)
-        val y = 117+2*wave()+4*arc(.42,.54)
-        val sniff = hold(.3,.4,.44,.53)
-        val catch = phase(.27,.4)
-        val u = move(257.0,112.0,-.04,.38)
-        val v = move(95.0,110.0,-.04,.38)+sin(sec*5)*3
-        val fx = u+(x+12+sniff*2-u)*catch
-        val fy = v+(y-3-sniff*4-v)*catch
-        val q = phase(.47,.67)
-        bruma(x,y,1.0,sniff)
-        when (b) {
-            0 -> sprite(fx+(261-fx)*phase(.47,.94),fy-22*arc(.47,.96),A.yellow)
-            1 -> {
-                val px = fx+(150-fx)*q+48*phase(.69,.9)
-                val py = fy+(163-fy)*q-13*arc(.47,.67)+17*phase(.74,.91)
-                breach(px+7,180-19*hold(.58,.69,.73,.89),-1)
-                sprite(px,py,A.yellow,clip=162); splash(px,162,(t-.66)/.11)
-            }
-            2 -> sprite(fx+(x+3-fx)*q,fy+(y-13-fy)*q-14*arc(.47,.67),A.yellow)
-            else -> {
-                if (t<.49) sprite(fx,fy,A.yellow) else for (i in 0..4) {
-                    val drift = phase(.49,.81+.04*i)
-                    val px = fx+(260-fx)*drift
-                    val py = fy+(i-2)*13*drift + drift*4*sin(sec*4+i)
-                    sprite(px,py,".fy/yyo/.o")
+    // Bruma. A ponta de cada asa fica atrasada em relação ao ombro. O corpo
+    // sobe depois da batida; em planeio as pontas fletidas ainda cedem ao ar.
+    private fun Stage.beat() = sec*8.3+.53*sin(sec*2.41)
+    private fun Stage.heave() = 1.35*sin(beat()-1.13)+2.1*sin(sec*2.27)
+    private fun Stage.wing(x: Double, y: Double, strength: Double, far: Boolean, mist: Double) {
+        val a = beat()+if (far) .34 else 0.0
+        val hinge = x+if (far) 1.0 else -1.0
+        val up = sin(a-.4)
+        val span = ((11+4*(1-abs(up)))*(.72+.28*strength)).roundToInt()
+        val size = if (far) .8 else 1.0
+        for (j in 0..span) {
+            val r = j.toDouble()/span
+            val flex = sin(a-.62*r)
+            val height = blend(2*r-1,10*flex*r+3*sin(PI*r),strength)*size
+            val w = (1+parabola(r)*size*(2.7+1.4*abs(flex)*strength)).roundToInt()
+            val px = hinge-j
+            val py = y-height
+            line(px,py-w,px,py+w,'i')
+            if (j==span) continue
+            for (d in 1-w until w) {
+                val ocellus = abs(j-span*.56)+abs(d)*1.1
+                val ink = when {
+                    r>1-mist && far -> if (d<0) 'w' else 'l'
+                    far -> if (d>0) 'p' else 'v'
+                    d==1-w && r>.46 -> 'w'
+                    ocellus<1.2 -> 'f'
+                    ocellus<2.3 -> 'y'
+                    d>=w-2 || (j+d)%4==1 && d>0 -> 'p'
+                    else -> 'v'
                 }
+                dot(px,py+d,ink)
             }
         }
     }
-    private fun Stage.plumage(b:Int) {
-        val rest = if (b==2) hold(.45,.62,.7,.85) else 0.0
-        val x = pass(101.0,.4,.69)+9*rest
-        val y = 126+wave()+22*rest
-        val u = move(253.0,127.0,-.04,.39)
-        val v = 99+sin(sec*5)*2
-        val fall = phase(.245,.425)
-        val q = phase(.46,.64)
-        val px = u+(x+12-u)*fall+9*arc(.245,.425)
-        val py = v+(y-3-v)*fall-3*arc(.41,.66)
-        val bx = when (b) {
-            0 -> u-150*phase(.68,.99)
-            1 -> u-150*phase(.46,.9)
-            2 -> u+133*phase(.68,.99)
-            else -> u+18*phase(.47,.69)+114*phase(.73,.99)
+    private fun Stage.bruma(x: Double, y: Double, flap: Double, tx: Double, ty: Double,
+                            ground: Double = 0.0, tuck: Double = 1.0, squash: Double = 0.0,
+                            mist: Double = 0.0, boots: Double = 0.0) {
+        focus(x,y-8)
+        shadow(x,150,(6+12*((y-118)/31).coerceIn(0.0,1.0)).roundToInt())
+        val body = y-3+2*squash
+        wing(x+2+5*mist,body-7-3*mist,flap,true,mist)
+        for (i in 0..3) {
+            val s = stride(x+(if (i==1 || i==2) 7.0 else 0.0))
+            val a = x+(if (i%2==0) -4 else 5)+(if (i<2) -2 else 0)
+            val u = a+plant(s)*ground-tuck*(2+.55*sin(beat()-.3*i))
+            val v = y-lift(s)*ground-1.5*tuck
+            line(a-1,body-2,u-1,v,'i'); line(a,body-2,u,v,'s'); line(a+1,body-2,u+1,v,'i')
+            line(u-1,v,u+2,v,'i')
+            if (boots>0 && i>1) sprite(u,v+2+6*(1-boots),A.puff,clip=(v+2).roundToInt())
+        }
+        sprite(x,body,A.tapir)
+        val nose = body-4
+        cord(x+7,nose-1,tx,ty-1,1.4,'i'); cord(x+7,nose+1,tx,ty+1,1.4,'i')
+        cord(x+7,nose,tx,ty,1.4,'c'); dot(tx,ty,'i')
+        wing(x-1,body-5,flap,false,mist)
+    }
+    private fun Stage.glide() = incoming(-32.0,94.0,.368)+109*(t-.394)+112*go(.684)
+    private fun Stage.pinwheel(b: Int) {
+        val brake = arc(.381,.479)
+        val blow = arc(.473,.559)
+        val pull = if (b==2) phase(.514,.668) else 0.0
+        val x = glide()-5*brake+5*blow+23*pull
+        val y = 119+heave()*(1-pull)+6*brake-5*blow-19*pull+3*pull*sin(sec*2.5)
+        val tx = x+12+2*blow
+        val ty = y-7-5*blow
+        val settle = phase(.283,.394)
+        val stem = blend(254-354*t,tx,settle)
+        val h = blend(96+37*t+5*sin(sec*4),ty,settle)
+        val spin = sec*.78+46*go(.427)
+        val q = linear(.519,.718)
+        val rx = when (b) {
+            0 -> stem+7+144*linear(.519,.974)
+            1 -> blend(stem+7,157.0,q)+57*go(.719,.935)
+            else -> stem+7
+        }
+        val ry = when (b) {
+            0 -> h-22*jump(.519,.951)
+            1 -> blend(h,159.0,q)-12*parabola(q)+27*phase(.761,.934)
+            else -> h
+        }
+        if (b==1) {
+            val fy = 184-22*hold(.606,.718,.761,.934)
+            breach(rx+5,fy,if (t<.729) -1 else 1)
+            ripple(157,162,(t-.709)/.146)
+        }
+        bruma(x,y,1-pull,tx,ty)
+        val split = if (b==3) phase(.522,.611) else 0.0
+        if (split<1 && ry<=162) {
+            line(rx-7+6*split,ry,rx,ry,'m')
+            line(rx-7+6*split,ry-1,rx,ry-1,'g')
+        }
+        for (i in 0..3) {
+            val angle = spin+i*PI/2
+            val drift = if (b==3) linear(.529,.883+i*.026) else 0.0
+            val dx = 5*cos(angle)
+            val dy = 5*sin(angle)
+            val px = rx+dx+147*drift
+            val py = ry+dy+drift*((i-1.5)*17+4*sin(sec*3+i))
+            if (split<1 && ry<=162) line(rx,ry,rx+dx*(1-split),min(162.0,ry+dy*(1-split)),'m')
+            sprite(px,py+2,if (i==0) A.amber else A.petal,clip=162)
+        }
+        if (ry<162 && split<1) {
+            val half = (1-split).roundToInt()
+            rect(rx-half,ry-half,2*half+1,2*half+1,'o')
+        }
+    }
+    private fun Stage.plumage(b: Int) {
+        val rest = if (b==2) hold(.465,.588,.69,.832) else 0.0
+        val x = if (b==2) glide()-109*(t-.581)*rest else glide()
+        val y = blend(124+heave(),149.0,rest)
+        val toss = if (b==0) arc(.46,.531) else 0.0
+        val tx = x+12+2*toss
+        val ty = y-6-4*toss+rest*sin(sec*14)*2
+        val take = phase(.242,.413)
+        val glide = incoming(263.0,128.0,.423)
+        val glideY = 99+3*sin(sec*4)
+        val bird = when (b) {
+            0 -> glide-158*go(.557)
+            1 -> glide-158*go(.459)
+            2 -> blend(glide,x+22,phase(.466,.582))+116*go(.692)
+            else -> glide+35*phase(.47,.721)+114*go(.711)
         }
         val by = when (b) {
-            2 -> v+(148-v)*hold(.45,.59,.68,.83)
-            3 -> v+(159-v)*hold(.56,.71,.73,.93)
-            else -> v
+            0 -> glideY+8*arc(.453,.612)
+            2 -> blend(glideY,148.0,hold(.455,.583,.674,.815))
+            3 -> blend(glideY,161.0,hold(.535,.704,.726,.925))
+            else -> glideY
         }
-        bruma(x,y,1-rest,arc(.41,.66))
-        chick(bx,by,b!=2 || t !in .59.. .69,if (b<2 || t<.68) -1 else 1)
+        val px = blend(glide+4,tx+3,take)+8*arc(.242,.413)*sin(sec*5)
+        val py = blend(glideY-1,ty+2,take)
+        bruma(x,y,1-rest,tx,ty,ground=rest,tuck=1-rest)
+        val turns = (b==2 && t>.685) || (b==3 && t>.719)
+        if (rest>0) shadow(bird,150,(9*rest).roundToInt())
+        chick(bird,by,b!=2 || t !in .583.. .674,if (turns) 1 else -1)
         when (b) {
-            0 -> sprite(px+(bx-4-px)*q,py+(by-py)*q-11*arc(.46,.64),A.feather)
-            1 -> sprite(px,py,A.feather)
-            2 -> sprite(px+(127-5-px)*hold(.46,.6,.67,.72),py+2*sin(sec*16)*rest,A.feather)
+            0 -> {
+                val q = linear(.497,.566)
+                sprite(blend(px,bird-7,q),blend(py,by,q)-7*parabola(q),A.feather)
+            }
+            1,2 -> sprite(px,py,A.feather)
             else -> {
-                val take = phase(.69,.74)
-                sprite(px+(145-px)*q+(bx+4-145)*take,py+(162-py)*q+(by-162)*take,A.feather)
-                ripple(145,162,(t-.64)/.12)
+                val fall = linear(.46,.655)
+                val grip = phase(.689,.722)
+                val u = blend(blend(px,158.0,fall),bird-5+10*phase(.707,.747),grip)
+                val v = blend(blend(py,162+wave(),fall*fall),by,grip)
+                sprite(u,v,A.feather,clip=162); ripple(158,162,(t-.655)/.124)
             }
         }
     }
-    private fun Stage.tired(b:Int) {
-        val x = pass(112.0,.4,.61)
-        val start = move(255.0,112.0,-.01,.38)
-        val sink = phase(.35,.46)
-        val q = phase(.47,.65)
-        val base = 120+wave()+13*sink
-        val cx = when (b) {
-            0 -> start-137*phase(.54,.94)
-            1 -> start+(x-112)*sink
-            2 -> start-137*phase(.66,1.0)
-            else -> start+31*q+128*phase(.76,1.0)
+    private fun Stage.tired(b: Int) {
+        val x = incoming(-29.0,102.0,.401)+76*(t-.4)+134*go(.667)+if (b==3) 18*phase(.492,.635) else 0.0
+        val touch = phase(.226,.365)
+        val press = phase(.365,.449)
+        val start = blend(incoming(267.0,102.0,.393),x,phase(.309,.373))
+        val top = 111+wave()+13*press
+        val push = arc(.389,.475)
+        val split = if (b==3) phase(.466,.581) else 0.0
+        val shoe = if (b==1) phase(.471,.59) else 0.0
+        val dissolve = if (b==2) phase(.475,.669) else 0.0
+        val ascent = when (b) {
+            0 -> -23*phase(.487,.724)
+            1 -> -19*phase(.556,.827)
+            2 -> 0.0
+            else -> -13*phase(.495,.621)-14*jump(.492,.635)-15*phase(.69,.879)
         }
-        val cy = base+when (b) { 0 -> -13*q; 2 -> 17*q; 3 -> -14*q; else -> 0.0 }
-        val y = 101+wave()+9*phase(.25,.35)+13*sink+when (b) {
-            0 -> -13*q-29*arc(.47,.83)
-            1 -> 0.0
-            2 -> (149-base+10)*q
-            else -> -14*q-17*arc(.48,.71)-20*phase(.73,.98)
+        val fly = 1-phase(.313,.393)+when (b) {
+            0 -> phase(.47,.581); 1 -> phase(.503,.63); 2 -> 0.0; else -> phase(.659,.763)
         }
-        if (b==2 && t in .47.. .77) for (i in 0..4) {
-            val drop = (sec*2+i*.24)%1.0
-            if (drop>hold(.47,.54,.69,.77)) continue
-            val h = cy-2+13*drop
-            line(cx+i*3-6,h,cx+i*3-6,h+3,'l')
+        val walk = if (b==2) phase(.661,.703) else 0.0
+        val y = blend(blend(99+heave(),top,touch)+ascent+heave()*phase(.501,.646)*fly,149.0,dissolve)
+        val wing = if (b==0) phase(.467,.61) else 0.0
+        val clouds = max(wing,shoe)
+        for (i in -1..1 step 2) {
+            val right = i==1
+            val cx = when (b) {
+                0,1 -> start+i*5-5*wing
+                2 -> start+i*5
+                else -> if (right) start+5+16*phase(.471,.576)-18*phase(.492,.635)-351*go(.69)
+                        else start-5-18*phase(.492,.635)-350*go(.491)
+            }
+            val cy = when (b) {
+                0 -> top+5-11*wing
+                1 -> top+5-3*shoe
+                2 -> y+5
+                else -> if (right) top+5-13*phase(.482,.617)+2*arc(.635,.69) else top+5
+            }
+            val mask = max(clouds,dissolve)
+            if (mask<1) sprite(cx,cy+6*mask,A.puff,clip=cy.roundToInt())
         }
-        if (b==3 && t>.47) sprite(start-142*phase(.47,.86),base,A.cloud)
-        val squash = if (b==2) phase(.47,.68) else 0.0
-        sprite(cx,cy+9*squash,A.cloud,clip=cy.roundToInt())
-        val flying = 1-phase(.3,.36)+when (b) { 0 -> phase(.49,.54); 3 -> phase(.72,.77); else -> 0.0 }
-        bruma(x,y,flying,sleep=b==1 && t>.5)
+        if (b==2 && t in .469.. .769) for (i in -3..3) {
+            val drop = pitch(sec*1.32+i*.24)
+            if (t-.051*drop in .469.. .683) {
+                val h = blend(y+2,162.0,drop*drop)
+                line(x+i*3,h-3,x+i*3,h,'l')
+            }
+        }
+        val tuck = (1-touch)+fly*phase(.531,.687)
+        bruma(x,y,fly,x+12,y-6+2*push,walk,tuck,push+arc(.636,.701)*split,wing,shoe)
     }
 }

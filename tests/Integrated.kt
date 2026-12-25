@@ -16,7 +16,7 @@ fun main(args: Array<String>) {
     val rows =
         File("tests/baseline.tsv").readLines().filter { it.isNotBlank() }.map { it.split("\t") }
     check(rows.size == 55)
-    // Reviewed Kotlin raster, 0.20. The event/timing oracle is unchanged.
+    // Reviewed Kotlin raster, 0.22. The event/timing oracle is unchanged.
     var same = 0
     var states = 0
     rows

@@ -21,6 +21,46 @@ class Lake {
     private val ripples = mutableListOf<Ripple>()
     private lateinit var pixels: IntArray
 
+    // Only the nearest trees occupy this plane. Paint them once, above the path
+    // and also into the source from which the water takes its reflection.
+    private val leaves = IntArray(W * H)
+    private val branches = IntArray(W * 154)
+    private var leafCount = 0
+    private var lastPalette: Palette? = null
+    private var lastSeason = -1
+    private var lastSway = Int.MIN_VALUE
+    private var lastNight = false
+
+    fun behindLeaves(x: Double, y: Double): Boolean {
+        val ix = r(x)
+        val iy = r(y)
+        return ix in 0 until W && iy in 0..153 && leaves[iy * W + ix] != 0
+    }
+
+    private fun foliage(v: Scene, p: Palette, s: Sun) {
+        val sway = sway(v)
+        if (lastPalette == p && lastSeason == v.season && lastSway == sway && lastNight == s.night)
+            return
+        val base = pixels
+        leaves.fill(0)
+        pixels = leaves
+        grove(v, p, true, s)
+        pixels = base
+        leafCount = 0
+        for (i in 0 until W * 154) if (leaves[i] != 0) branches[leafCount++] = i
+        lastPalette = p
+        lastSeason = v.season
+        lastSway = sway
+        lastNight = s.night
+    }
+
+    private fun drape() {
+        for (i in 0 until leafCount) {
+            val k = branches[i]
+            pixels[k] = leaves[k]
+        }
+    }
+
     private fun r(x: Number) = floor(x.toDouble() + .5).toInt()
 
     private fun f(x: Number) = floor(x.toDouble()).toInt()
@@ -163,6 +203,58 @@ class Lake {
         }
     }
 
+    // All motion above the water consists of integer cloud displacements,
+    // leaf sway and individual light switches. Cache those exact states rather
+    // than quantising the clock: the lake, actors, rain and reeds still run on
+    // every frame. The copy never contains a visitor, a drop or a touch ring.
+    private val skyline = IntArray(W * 154)
+    private val cloudX = IntArray(10)
+    private val beacons = listOf(34 to 87, 46 to 78, 93 to 98)
+    private var lights = -1
+    private var previous: Scene? = null
+    private lateinit var sun: Sun
+    private lateinit var hues: Palette
+
+    private fun twinkle(t: Double, i: Int) = sin(t * 1.4 + i) > .6
+    private fun beacon(t: Double, x: Int) = sin(t * 2 + x) > .22
+    private fun sway(v: Scene) = r(sin(v.time * 1.6) * (v.rain + .5))
+
+    private fun background(v: Scene) {
+        val t = v.time
+        val old = previous
+        var same = old != null && v.hour == old.hour && v.rise == old.rise &&
+            v.set == old.set && v.cloud == old.cloud && v.rain == old.rain &&
+            v.season == old.season && v.tone == old.tone && sway(v) == lastSway
+        var bits = 0
+        for (j in 0 until 6) if (twinkle(t, j*13)) bits = bits or (1 shl j)
+        for (i in beacons.indices) if (beacon(t, beacons[i].first)) bits = bits or (64 shl i)
+        for (j in cloudX.indices) {
+            val x = when (j) {
+                0 -> r(15 + 20 * sin(t * .04))
+                1 -> r(211 + 24 * sin(t * .024))
+                2 -> r(83 + 11 * sin(t * .062))
+                3 -> r(163 + 13 * sin(t * .036))
+                else -> r((j * 127 + 16 + t * (.42 + .24 * (j % 3)) + v.hour * 1.2) % 420 - 90)
+            }
+            if (cloudX[j] != x) same = false
+            cloudX[j] = x
+        }
+        if (same && lights == bits) {
+            skyline.copyInto(pixels)
+            return
+        }
+        lights = bits
+        previous = v
+        hues = light(v)
+        sun = sky(v, hues)
+        clouds(v, hues, sun)
+        city(v, hues, sun)
+        grove(v, hues, false, sun)
+        foliage(v, hues, sun)
+        drape()
+        pixels.copyInto(skyline, endIndex = skyline.size)
+    }
+
     private fun sky(v: Scene, p: Palette): Sun {
         val h = v.hour
         val t = v.time
@@ -185,7 +277,7 @@ class Lake {
                 val b = f(105 * dice(j, 65))
                 if (!(b < 63 && (a < 100 || a > 152))) {
                     dot(a, b, if (j % 5 != 0) p.mid else p.light)
-                    if (j % 13 == 0 && sin(t * 1.4 + j) > .6) {
+                    if (j % 13 == 0 && twinkle(t, j)) {
                         rect(a - 1, b, 3, 1, p.light)
                         rect(a, b - 1, 1, 3, p.light)
                     }
@@ -224,7 +316,6 @@ class Lake {
     }
 
     private fun clouds(v: Scene, p: Palette, s: Sun) {
-        val t = v.time
         val q = v.cloud
         val dark = mix(p.sky, p.shade, .28 + q * .38)
         val body = if (s.night) p.sky else p.haze
@@ -245,25 +336,13 @@ class Lake {
         for (j in 0 until 10) {
             val z = j % 3
             var sc = (.73 + z * .19) * (.85 + q * .55)
-            var u = r((j * 127 + 16 + t * (.42 + .24 * z) + v.hour * 1.2) % 420 - 90)
-            var b = r(112 - (j * 37 % 32) + (1 - q) * 13)
-            when (j) {
-                0 -> {
-                    u = r(15 + 20 * sin(t * .04))
-                    b = 90
-                }
-                1 -> {
-                    u = r(211 + 24 * sin(t * .024))
-                    b = 89
-                }
-                2 -> {
-                    u = r(83 + 11 * sin(t * .062))
-                    b = 92
-                }
-                3 -> {
-                    u = r(163 + 13 * sin(t * .036))
-                    b = 104
-                }
+            val u = cloudX[j]
+            val b = when (j) {
+                0 -> 90
+                1 -> 89
+                2 -> 92
+                3 -> 104
+                else -> r(112 - (j * 37 % 32) + (1 - q) * 13)
             }
             if (j < 4) sc *= ease((q + .025 - (if (j == 1 || j == 3) .035 else 0.0)) / .24)
             if (j > 3) sc *= .65 * ease((q - .22 - (j - 4) * .055) / .38)
@@ -390,13 +469,13 @@ class Lake {
                 intArrayOf(206, 98, 9, 2),
                 intArrayOf(216, 112, 11, 2),
             )) block(z[0], z[1], z[2], z[3])
-        for ((x, y) in listOf(34 to 87, 46 to 78, 93 to 98)) {
+        for ((x, y) in beacons) {
             line(x - 3, y + 29, x, y + 6, p.tower)
             line(x + 3, y + 29, x, y + 6, p.tower)
             rect(x, y, 1, 23, p.tower)
             for (i in 4 until 22 step 4) rect(x - f(i / 8.0), y + i, 2 * f(i / 8.0) + 1, 1, p.tower)
             rect(x - 1, y + 10, 3, 2, p.shade)
-            dot(x, y, if (sin(t * 2 + x) > .22) p.red else p.light)
+            dot(x, y, if (beacon(t, x)) p.red else p.light)
         }
         // Copan, obelisk, park trees and the auditorium stand where they did in 0.19.
         for (x in 0 until 26) {
@@ -469,7 +548,7 @@ class Lake {
     }
 
     private fun grove(v: Scene, p: Palette, near: Boolean, s: Sun) {
-        val sway = r(sin(v.time * 1.6) * (v.rain + .5))
+        val sway = sway(v)
         fun tuft(x: Int, y: Int, w: Int, h: Int, j: Int, deep: Int, body: Int, light: Int) {
             for (i in -w..w) {
                 val dx = i.toDouble() / w
@@ -527,11 +606,30 @@ class Lake {
                     if (i % 3 != 0) leaf else highlight,
                 )
             }
+            // Lower boughs bridge the gap between canopy and scrub. Tall
+            // hats emerge with their owners rather than drifting in isolation.
+            if (d < 0) {
+                tuft(X(8), 122, 12, 13, 31, p.ink, p.shade, leaf)
+                tuft(X(19), 127, 11, 10, 32, p.ink, p.leaf, leaf)
+                tuft(X(28), 132, 8, 8, 33, p.ink, p.shade, leaf)
+            }
             for (j in 0 until 8) {
                 val x = r(j * 4.6)
                 val y = r(137 + x * .36 + 4 * sin(j.toDouble()))
                 tuft(X(x), y, 8, 9, j, p.ink, p.leaf, leaf)
                 rect(X(x), y + 6, 1, 148 - y, p.ink)
+            }
+            // Roots and low ground cover at the mouths of the path. The top
+            // thins out into separate leaves; no feet poking out below a hedge.
+            for (x in 0..35) {
+                val h = r(12 * (1 - ease((x - 4) / 31.0)) + dice(x, 597) * 3)
+                if (h == 0) continue
+                rect(X(x), 154 - h, 1, h, p.ink)
+                if (x < 31 && dice(x, 371) > .5) {
+                    val y = 152 - h / 2
+                    line(X(x), 152, X(x + 2), y, p.leaf)
+                    dot(X(x + 2), y, leaf)
+                }
             }
         }
     }
@@ -554,9 +652,12 @@ class Lake {
             val offset = r(swell)
             val shimmer = s.beam * (1 - j * .005)
             val ribbon = 2 + j * .18
+            val bankWidth = 35 - j * .53 + 4 * sin(j * .8)
+            val bankDepth = .2 + .18 * sin(j * .4)
+            var cursor = y * W
             for (x in 0 until W) {
                 val i = x + offset
-                val bank = min(i, W - i) < (35 - j * .53 + 4 * sin(j * .8))
+                val bank = min(i, W - i) < bankWidth
                 val wave = dice((i + j % 5 * 2) / 7, j)
                 val edgeShift = shiftA[i + 16 + j * 6] + shiftB[i + 270 - j * 3] + wave * 4
                 val centre = 1 - abs(i - s.x) / 140.0
@@ -565,7 +666,7 @@ class Lake {
                     when {
                         j < 2 || j < 38 && wave < .79 - j * .02 && !cut(x, y, (j - 8) * .023) ->
                             reflection
-                        bank -> if (cut(x, y, .2 + .18 * sin(j * .4))) p.depth else shadow
+                        bank -> if (cut(x, y, bankDepth)) p.depth else shadow
                         j < 26 ->
                             if (cut(x, y, (j + edgeShift - 8) * .033 + centre * .28)) surf else base
                         else ->
@@ -578,13 +679,14 @@ class Lake {
                                 base
                             else surf
                     }
-                dot(x, y, ink)
+                pixels[cursor] = ink
                 val dist = abs(i - s.x)
                 if (
                     dist < ribbon * 2 + 5 &&
                         cut(x, y, (1 - dist / (ribbon * 2 + 5)) * .66 * shimmer)
                 )
-                    dot(x, y, silk)
+                    pixels[cursor] = silk
+                cursor++
             }
             for (i in 0..10) {
                 val x = f(dice(i + 19, j) * 268) - 14 + offset
@@ -642,13 +744,9 @@ class Lake {
     fun paint(pixels: IntArray, v: Scene, cast: Actors?): Palette {
         require(pixels.size >= W * H)
         this.pixels = pixels
-        for (i in 0 until W * H) pixels[i] = pixels[i] or 0xff000000.toInt()
-        val p = light(v)
-        val s = sky(v, p)
-        clouds(v, p, s)
-        city(v, p, s)
-        grove(v, p, false, s)
-        grove(v, p, true, s)
+        background(v)
+        val p = hues
+        val s = sun
         water(v, p, s)
         for (i in ripples.size - 1 downTo 0) {
             val ripple = ripples[i]
@@ -667,7 +765,11 @@ class Lake {
                 }
             }
         }
-        cast?.draw(pixels, v, p, s.night)
+        if (cast != null) {
+            if (cast is Cast) cast.program?.scenery = this
+            cast.draw(pixels, v, p, s.night)
+            drape()
+        }
         var i = 0
         while (i < v.rain * 103) {
             val x = (dice(i, 5) * 270 + 270 - (v.time * 31) % 270) % 270 - 10

@@ -201,6 +201,15 @@ class LakeView(a: Lago) : Scrub(a) {
         invalidate()
     }
 
+    // A covered lake can stop receiving draw calls before it sees the pause.
+    // Reset at the visibility boundary, not on the first frame after returning.
+    fun suspendClock() { last = 0L }
+
+    override fun onDetachedFromWindow() {
+        suspendClock()
+        super.onDetachedFromWindow()
+    }
+
     override fun onMeasure(w: Int, h: Int) {
         val n = MeasureSpec.getSize(w)
         setMeasuredDimension(n, (n * .975).roundToInt())
@@ -218,7 +227,8 @@ class LakeView(a: Lago) : Scrub(a) {
 
     override fun onDraw(c: Canvas) {
         val now = SystemClock.uptimeMillis()
-        val move = a.active && !a.still() && a.sheet == null && a.scroll.scrollY < bottom
+        val move = a.active && !a.still() && a.sheet == null && a.scroll.scrollY < bottom &&
+            isShown && windowVisibility == VISIBLE
         if (move && last > 0) a.elapsed += min(85L, now - last) * .001
         last = if (move) now else 0L
         if (dirty || move) {
@@ -253,6 +263,8 @@ class LakeView(a: Lago) : Scrub(a) {
         }
         bounds.set(0, 0, width, height)
         c.drawBitmap(bitmap, null, bounds, pen)
-        if (move) postInvalidateDelayed(32)
+        // No 32 ms timer after drawing: it used to miss the next vsync and
+        // often spent three refreshes on one pose. Skip work when hidden.
+        if (move) postInvalidateOnAnimation()
     }
 }
