@@ -248,6 +248,32 @@ private fun frogInFront() {
     check(body>45) { "no frog in reference: $body" }
 }
 
+// A tap meant to select an hour must not also startle the animal. Exercise
+// the real tap/explore order, including a remote splash and a positive control.
+private fun localRipples() {
+    fun visit(x: Double, y: Double, tapX: Double?, tapY: Double): List<Int> {
+        val actor = Cast(15)
+        val frames = ArrayList<Int>()
+        for (i in 0..42) {
+            canvas.fill(0)
+            actor.draw(canvas,day.copy(time=i/15.0),palette,false)
+            if (i==0) check(actor.explore(x,y))
+            if (i==3 && tapX!=null) {
+                val used = actor.tap(tapX,tapY) || actor.explore(tapX,tapY)
+                check(used == (tapY>=154.0))
+            }
+            frames.add(canvas.contentHashCode())
+        }
+        return frames
+    }
+    for ((x,y) in listOf(157.0 to 183.0, 52.0 to 199.0)) {
+        val calm = visit(x,y,null,y)
+        check(visit(x,y,132.0,82.0) == calm) { "sky tap changed the visitor at $x" }
+        check(visit(x,y,234.0,168.0) == calm) { "remote tap changed the visitor at $x" }
+        check(visit(x,y,x,y) != calm) { "local splash went unnoticed at $x" }
+    }
+}
+
 private fun mixedCadences() {
     val pass = object: Book {
         override val tales = listOf(Tale("Trajeto", "Visitante", "Passa.", listOf("a", "b", "c", "d")))
@@ -280,7 +306,7 @@ private fun mixedCadences() {
 fun main() {
     val cases = listOf(::canopy, ::betweenFrames, ::frontHit, ::hiddenHit, ::maskedHit,
         ::bookAtRelease, ::launchEnvelope, ::sceneryIsPure, ::mixedCadences, ::companionIsNotTheTarget,
-        ::holeInTheCanopy, ::frogInFront)
+        ::holeInTheCanopy, ::frogInFront, ::localRipples)
     val problems = cases.mapNotNull { test ->
         try { test(); null } catch (e: IllegalStateException) { "${test.name}: ${e.message}" }
     }

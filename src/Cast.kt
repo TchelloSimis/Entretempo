@@ -1202,10 +1202,15 @@ class Cast(seed: Int) : Actors {
                     e.pause = u; e.stop += 2.3; answer()
                     return true
                 }
-                "carp" -> if (u<.4) e.startled = true
-                "frog" -> if (u<1.6) e.scared = true
+                // Only a splash near this launch can change it. Previously even a
+                // sky tap that returned false (and selected an hour) startled it.
+                "carp", "frog" -> if (py >= 154 && py < 222 &&
+                    abs(px-e.ax) <= 30 && abs(py-e.ay) <= 21) {
+                    if (e.kind=="carp" && u<.4) e.startled = true
+                    if (e.kind=="frog" && u<1.6) e.scared = true
+                }
             }
-            return py>=154 || px<45 || px>195
+            return (py>=154 && py<222) || (py>=102 && py<154 && (px<45 || px>195))
         }
         if ((px<38 || px>202) && py>=102 && py<155)
             return visit(if (night && py<136) "owl" else "capy",px,py,true)
