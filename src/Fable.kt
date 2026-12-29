@@ -56,17 +56,40 @@ class Stage {
 
     private var flip = false
     private lateinit var image: IntArray
-    // Only the interactive stage needs a coverage mask. Keep the mask of the
-    // actually presented guest, not the ambient pixels or a companion's bounds.
+    private var durationSec = 0.0
+    // The interactive stage tracks solid ink, not shadows or displaced water.
+    // At rehearsal the same mask is populated without keeping an RGB frame.
     internal var coverage: java.util.BitSet? = null
+    private val focusInk = IntArray(15*15)
+
+    // Cast may still paint the duck, and Lake paints rain and moving reeds.
+    // Retain just the local sample BEFORE those passes. On a tap compare it
+    // to the finished raster, never to a prediction from the simulation.
+    internal fun captureFocus() {
+        if (targetX !in 0.0..239.0 || targetY !in 70.0..221.0 || image.isEmpty()) return
+        val x = r(targetX)
+        val y = r(targetY)
+        val left = max(0,x-7)
+        val end = min(240,x+8)
+        for (j in max(70,y-7)..min(221,y+7))
+            image.copyInto(focusInk,(j-y+7)*15+left-x+7,j*240+left,j*240+end)
+    }
+
     internal fun coveredAtFocus(lake: Lake?): Boolean {
         val mask = coverage ?: return false
-        if (!targetX.isFinite() || !targetY.isFinite()) return false
+        if (targetX !in 0.0..239.0 || targetY !in 70.0..221.0) return false
         val x = r(targetX)
         val y = r(targetY)
         var n = 0
-        for (j in max(70,y-7)..min(221,y+7)) for (i in max(0,x-7)..min(239,x+7))
-            if (mask[j*240+i] && lake?.behindLeaves(i.toDouble(),j.toDouble()) != true && ++n>=4) return true
+        var central = false
+        for (j in max(70,y-7)..min(221,y+7)) for (i in max(0,x-7)..min(239,x+7)) {
+            val slot = j*240+i
+            if (!mask[slot]) continue
+            if (image.isNotEmpty() && image[slot] != focusInk[(j-y+7)*15+i-x+7]) continue
+            if (lake?.behindLeaves(i.toDouble(),j.toDouble()) == true) continue
+            if (abs(i-x)<=5 && abs(j-y)<=5) central = true
+            if (++n>=4 && central) return true
+        }
         return false
     }
     private val colors = IntArray(128)
@@ -131,6 +154,7 @@ class Stage {
         variant = path
         flip = mirrored
         sec = elapsed
+        durationSec = duration
         t = (elapsed / duration).coerceIn(0.0, 1.0)
         duckX = if (flip) 239.0 - dx else dx
         duckY = dy
@@ -159,11 +183,14 @@ class Stage {
 
     private fun r(x: Number) = floor(x.toDouble() + .5).toInt()
 
-    private fun put(x: Int, y: Int, color: Int) {
-        if (image.isNotEmpty() && x in 0..239 && y in 70..233 && color != 0) {
+    private fun put(x: Int, y: Int, color: Int) = paint(x,y,color,true)
+    private fun effect(x: Int, y: Int, color: Int) = paint(x,y,color,false)
+
+    private fun paint(x: Int, y: Int, color: Int, solid: Boolean) {
+        if (x in 0..239 && y in 70..233 && color != 0) {
             val slot = y * 240 + if (flip) 239 - x else x
-            image[slot] = color
-            coverage?.set(slot)
+            if (image.isNotEmpty()) image[slot] = color
+            coverage?.set(slot,solid)
         }
     }
 
@@ -227,43 +254,69 @@ class Stage {
     fun shadow(x: Number, y: Number, w: Int) {
         val a = r(x) - w / 2
         val b = r(y)
-        for (i in 0 until w) if (i in 2 until w - 2 || i % 2 == 0) put(a + i, b, p.shade)
+        for (i in 0 until w) if (w<6 || min(i,w-1-i)!=1) effect(a+i,b,p.shade)
     }
 
     fun reflect(x: Number, y: Number, w: Int) {
+        if (w<=0) return
         val a = r(x)
         val b = r(y)
-        val pulse = sec * 4 + a * .08
+        val pulse = sec*3.4+x.toDouble()*.06
+        // The contact stroke stays on the hull. Short reflections break up
+        // from the lower end instead of leaving a full-height dotted column.
         for (j in 0..3) {
-            val d = (w * (.39 - j * .065)).roundToInt()
-            val xx = a + r(sin(pulse + j * 1.8) * 2)
-            for (i in -d..d) if ((i + j) and 3 != 1)
-                put(xx + i, b + 1 + 2 * j, if (j == 1) p.foam else p.depth)
+            val yy = b+1+2*j
+            if (yy<154 || w<=j*3) continue
+            val half = (w*(.40-j*.065)).toInt()
+            val xx = a+(sin(pulse+j*1.7)*j*.72).roundToInt()
+            for (i in -half..half) if (j==0 || i==0 || (i+j) and 3 != 1)
+                effect(xx+i,yy,if (j==1) p.foam else p.depth)
         }
     }
 
     fun ripple(x: Number, y: Number, q: Double) {
-        if (q < 0 || q >= 1) return
-        val l = max(1, r(6 * (1 - q)))
-        val width = 3 + q * 14
-        for (j in 0..3) {
-            val side = if (j < 2) -1 else 1
-            val a = r(x.toDouble() + side * width)
-            val b = r(y.toDouble() + (if (j % 2 == 0) -1 else 1) * q * 3)
-            for (i in 0 until l) put(a - side * i, b, if (j % 2 == 0) p.foam else p.light)
+        if (q !in 0.0..<1.0) return
+        val cx = r(x)
+        val cy = r(y)
+        val radius = 2+(15*q).roundToInt()
+        val height = 1+(2.5*q).roundToInt()
+        val length = min(radius,1+(5*(1-q)).roundToInt())
+        // Two foreshortened crescents. The far lip clips at the stone edge.
+        for (side in -1..1 step 2) {
+            val tip = cx+side*radius
+            for (i in 0 until length) {
+                val xx = tip-side*i
+                val dy = if (i==0 && length>1) height-1 else height
+                if (cy-dy>=154 && q<.88) effect(xx,cy-dy,p.foam)
+                if (cy+dy>=154) effect(xx,cy+dy,p.light)
+            }
         }
     }
 
     fun splash(x: Number, y: Number, q: Double) {
-        if (q < 0 || q >= 1) return
+        if (q !in 0.0..<1.0) return
         ripple(x, y, q)
-        if (q >= .61) return
-        val u = q / .61
-        for (i in -3..3) {
-            val a = r(x.toDouble() + i * (1 + 4 * u))
-            val b = r(y.toDouble() - (6 + abs(i) * 2) * sin(PI * u))
-            put(a, b, p.cream)
-            put(a, b + 1, p.foam)
+        // q is an authored phase, not seconds. Calibrate to the common .15
+        // story window; a shorter accent also throws a faster fan. Do not
+        // infer a clock from the previous frame (seeks and rehearsal).
+        val age = q*durationSec*.15
+        if (age>=.92) return
+        val cx = r(x)
+        val cy = r(y)
+        for (i in -2..2) {
+            val u = age-.018*abs(i)
+            val speed = 44-8*abs(i)
+            val flight = 2*speed/115.0
+            if (u<0 || u>=flight+.11) continue
+            val a = cx+(i*(1+11*min(u,flight))).roundToInt()
+            if (u<flight) {
+                val b = cy-(u*(speed-57.5*u)).roundToInt()
+                effect(a,b,p.cream)
+                if (b<cy && abs(speed-115*u)>12) effect(a,b+1,p.foam)
+            } else if (cy>=154) {
+                effect(a,cy,p.light)
+                if (i!=0) effect(a+i.sign,cy,p.foam)
+            }
         }
     }
 }

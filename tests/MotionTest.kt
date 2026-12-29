@@ -303,10 +303,48 @@ private fun mixedCadences() {
     }
 }
 
+// With the clock stopped, a tiny scrub across a horizon must not repaint the
+// whole bank or move the ambient water light from one edge to the other.
+private fun twilight() {
+    val lake = Lake()
+    val left = IntArray(240 * 234)
+    val right = left.copyOf()
+    for (season in 1..4) for (hour in listOf(day.rise, day.set)) {
+        val v = day.copy(time = 4.25, season = season)
+        lake.paint(left, v.copy(hour = hour - 1e-7), null)
+        lake.paint(right, v.copy(hour = hour + 1e-7), null)
+        val bank = (0 until 154 * 240).count { it % 240 < 50 && left[it] != right[it] }
+        val water = (154 * 240 until left.size).count { left[it] != right[it] }
+        check(bank < 20 && water < 50) { "horizon $hour, season $season: bank=$bank water=$water" }
+    }
+}
+
+private fun visibleAnimals() {
+    fun meet(seed: Int, x: Double, y: Double, time: Double): Cast {
+        val a = Cast(seed)
+        a.draw(canvas, day, palette, false)
+        check(a.explore(x,y))
+        canvas.fill(0)
+        a.draw(canvas, day.copy(time=time), palette, false)
+        return a
+    }
+    val frogs = meet(15,35.0,155.0,.9)
+    check(canvas[147*240+49]!=0)
+    check(!frogs.explore(49.0,112.0))
+    val frog = frogs.explore(49.0,147.0)
+    for (dir in listOf(1,-1)) {
+        val x = if (dir==1) 161 else 78
+        val family = (1..100).asSequence().map { meet(it, if (dir==1) 12.0 else 227.0,144.0,15.0) }
+            .first { canvas[145*240+x]!=0 }
+        check(family.explore(x.toDouble(),145.0)) { "visible trailing cub ignored; frog=$frog" }
+    }
+    check(frog) { "airborne frog ignored" }
+}
+
 fun main() {
     val cases = listOf(::canopy, ::betweenFrames, ::frontHit, ::hiddenHit, ::maskedHit,
         ::bookAtRelease, ::launchEnvelope, ::sceneryIsPure, ::mixedCadences, ::companionIsNotTheTarget,
-        ::holeInTheCanopy, ::frogInFront, ::localRipples)
+        ::holeInTheCanopy, ::frogInFront, ::localRipples, ::twilight, ::visibleAnimals)
     val problems = cases.mapNotNull { test ->
         try { test(); null } catch (e: IllegalStateException) { "${test.name}: ${e.message}" }
     }

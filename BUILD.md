@@ -19,7 +19,7 @@ bash check-scene.sh
 
 `bootstrap.py` baixa e confere as dependências da Maven Central. Por padrão elas ficam em `~/.cache/entretempo/kotlin-2.1.21`. A biblioteca `org.json` da JVM é exclusiva dos testes. O app usa a implementação do Android.
 
-Os testes rodam com os dados incluídos. Para testar também a consulta ao Open-Meteo, execute `bash check-weather.sh live`. A suíte visual compara as cores e poses com referências fixas, sem precisar de um navegador. O teste de histórias verifica os quadros de cada desfecho, a abertura antes da intervenção, a área protegida do cabeçalho, os gestos secretos e a retomada em outra visita. `MotionTest` exercita oclusão, relógio e os contatos do voo. `StagingTest` compara as aberturas espelhadas, verifica os alvos depois da oclusão e executa os quatro percursos de cada episódio até salvar e reler o desfecho. Isso não substitui a revisão artística ou o teste da interface em um aparelho.
+Os testes rodam com os dados incluídos. `check-weather.sh` também testa o verificador de versões com respostas locais, incluindo erros de rede, validade do cache e limites do GitHub. Para testar também a consulta ao Open-Meteo, execute `bash check-weather.sh live`. A suíte visual compara as cores e poses com referências fixas, sem precisar de um navegador. O teste de histórias verifica os quadros de cada desfecho, a abertura antes da intervenção, a área protegida do cabeçalho, os gestos secretos e a retomada em outra visita. `MotionTest` exercita oclusão, relógio e os contatos do voo. `StagingTest` compara as aberturas espelhadas, verifica os alvos depois da oclusão e executa os quatro percursos de cada episódio até salvar e reler o desfecho. Isso não substitui a revisão artística ou o teste da interface em um aparelho.
 
 Para rever a encenação, use o caminho `Scene JAR` impresso no fim de `check-scene.sh`:
 
@@ -46,7 +46,7 @@ Em sessões posteriores, defina `ENTRE_KEY` com o caminho existente em vez de ge
 
 ```bash
 bash build.sh
-python3 verify.py ../Entretempo-22.apk
+python3 verify.py ../Entretempo-23.apk
 ```
 
-A saída é `../Entretempo-22.apk`. O script verifica alinhamento, assinatura, classes e recursos. O pacote é `com.tchellosimis.entretempo`, com API mínima 31 e alvo 36. Na publicação do GitHub, o arquivo recebe o nome `Entretempo.apk`.
+A saída é `../Entretempo-23.apk`. O script verifica alinhamento, assinatura, classes e recursos. O pacote é `com.tchellosimis.entretempo`, com API mínima 31 e alvo 36. Na publicação do GitHub, o arquivo recebe o nome `Entretempo.apk`.

@@ -30,7 +30,15 @@ Há também segredos. Em **Ajustes → No lago**, procure uma sequência de quat
 
 O lago guarda neste aparelho quais histórias e desfechos você já viu, para espaçar repetições e continuar a história de Bento em outras visitas. Esse histórico não inclui datas, horários ou localização e não é enviado a nenhum serviço.
 
+## Atualizações
+
+Em **Ajustes → Atualizações**, toque em **Buscar agora** para comparar a versão instalada com a última versão estável publicada no GitHub. Se houver uma mais nova, um ponto aparece no botão de ajustes. Abra o link da versão para ler as notas e baixar o APK. O Entretempo não baixa nem instala atualizações sozinho.
+
+A **Busca automática** vem ligada. O app pode consultar o GitHub ao entrar em primeiro plano ou abrir os ajustes. Depois de uma consulta bem-sucedida, espera pelo menos 15 minutos para repetir a busca automática. A opção de desligar fica salva e não impede consultas manuais.
+
 ## Dados e privacidade
+
+Na busca de atualizações, o app consulta a API pública do GitHub por HTTPS, sem conta ou token. O GitHub vê o IP da conexão. O app não envia a ele a sua localização, a previsão, o histórico do lago nem a versão instalada. A comparação ocorre no aparelho. O último resultado bem-sucedido vale por até 24 horas; um erro de conexão não confirma que o app está em dia.
 
 A localização é opcional. No modo local, o Android obtém uma posição com o app aberto, por GPS ou por outros provedores disponíveis. A permissão aproximada basta. Não há serviço de rastreamento em segundo plano. Para trocar o modo ou tentar de novo, toque no nome do local.
 

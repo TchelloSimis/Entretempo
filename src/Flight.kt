@@ -58,9 +58,12 @@ internal class Flight {
         return dock + facing * along
     }
 
+    // The pilot dives before braking. Both velocities at the latch belong
+    // to the load too; only the empty ship brakes out of the dive.
     fun y(t: Double): Double = when {
-        t < RELEASE -> segment(t, 0.0, RELEASE, 95.0, 111.0, 1.5, 5.0)
-        t < 2.73 -> segment(t, RELEASE, 2.73, 111.0, 118.0, 5.0, 0.0)
+        t < RELEASE -> segment(t, 0.0, RELEASE, 95.0, 123.0, 4.0, 20.0)
+        t < 1.90 -> segment(t, RELEASE, 1.90, 123.0, 128.0, 20.0, 0.0)
+        t < 2.73 -> segment(t, 1.90, 2.73, 128.0, 118.0, 0.0, 0.0)
         else -> 118 + 3.4 * pulse(t, 3.02, 3.42, 3.42, 4.33) +
             1.8 * sin((t - 2.73) * 3.35) * pulse(t, 2.73, 3.22, 7.3, 8.0) -
             4 * pulse(t, 6.09, 6.8, 7.1, 7.65) + 4 * pulse(t, 7.57, 7.87, 7.87, 8.16) +
@@ -70,8 +73,8 @@ internal class Flight {
     fun bank(t: Double) = facing * (
         -.12 + .26 * glide(t, .68, 1.55) - .17 * glide(t, 1.76, 2.69) +
         .03 * glide(t, 2.79, 3.38) - .11 * glide(t, 8.36, 9.07))
-    fun beam(t: Double) = pulse(t, 2.4, 2.99, LAND + .02, 7.56)
-    fun reach(t: Double) = pulse(t, 2.16, PICKUP, PICKUP + .05, 3.12)
+    fun beam(t: Double) = pulse(t, 2.46, 2.88, LAND + .14, 7.56)
+    fun reach(t: Double) = pulse(t, SPLASH + .06, PICKUP, PICKUP + .05, 3.16)
     fun lift(t: Double): Double {
         val u = t - 3.00
         val pull = 18.0 * glide(u, 0.0, 1.13) + 1.85 * pulse(u, .66, 1.13, 1.13, 1.6)
@@ -82,25 +85,33 @@ internal class Flight {
         return segment(t, 6.17, LAND, 18.0, 0.0, 0.0, -26.0)
     }
 
-    fun take(t: Double) = glide(t, PASS, READ)
-    fun drawIn(t: Double) = glide(t, PASS, READ - .27)
-    fun gather(t: Double) = pulse(t, 3.93, 4.41, 4.83, 5.75)
+    // The beam delivers it to outstretched hands. The last .35 s are
+    // the pilot drawing it up to eye level, not more free flight.
+    fun take(t: Double) = segment(t, PASS, READ - .35, .0, 1.0, .0, .42)
+    fun drawIn(t: Double) = glide(t, PASS, READ - .35)
+    fun gather(t: Double) = pulse(t, 3.86, PASS, 4.87, READ - .35)
     fun dropX(t: Double): Double {
         val offset = when {
             t < RELEASE -> return x(t)
-            t < SPLASH -> segment(t, RELEASE, SPLASH, 39.0, 20.0, -32.0, -6.0)
-            else -> segment(t, SPLASH, PICKUP, 20.0, 19.0, -6.0, 0.0)
+            t < SPLASH -> segment(t, RELEASE, SPLASH, 39.0, 20.0, -32.0, -16.0)
+            else -> segment(t, SPLASH, PICKUP, 20.0, 19.0, -5.0, 0.0)
         }
         return dock + facing * offset
     }
 
     fun dropY(t: Double, water: Double): Double {
         if (t < RELEASE) return y(t) + 9
+        val sec = SPLASH - RELEASE
+        // About 115 px/s² at y=187; the exact plane is fixed at launch.
+        val gravity = 2 * (water - 132 - 20 * sec) / (sec * sec)
         if (t < SPLASH) {
-            val q = (t - RELEASE) / (SPLASH - RELEASE)
-            return 120 + 4.1 * q + (water - 124.1) * q * q
+            val age = t - RELEASE
+            return 132 + age * (20 + .5 * gravity * age)
         }
-        val skip = unit((t - SPLASH) / .31)
-        return water - 4 * skip * (1 - skip) * 4.2
+        // Keep the entry speed, bury the bottom two rows, then let the
+        // displaced water lift the spine without a second airborne bounce.
+        val q = unit((t - SPLASH) / .18)
+        val r = 1 - q
+        return water + (20 + gravity * sec) * .18 * q * r * r * r
     }
 }

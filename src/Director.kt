@@ -35,12 +35,15 @@ class Director(
     private var choiceX = 0.0
     private var choiceY = 0.0
     private var queueMark = -100.0
+    private var queueX = 0
+    private var queueY = 0
     private var requested = false
     private var legacyUntil = 0.0
     private var run = 0
     private var reacted = false
     private var chapterPlayed = false
     private var running: Entry? = null
+    private var presented = false
     val current
         get() = running
 
@@ -54,13 +57,13 @@ class Director(
         private set
 
     val targetX
-        get() = stage.targetX
+        get() = if (presented) stage.targetX else Double.NaN
 
     val targetY
-        get() = stage.targetY
+        get() = if (presented) stage.targetY else Double.NaN
 
     val progress
-        get() = stage.t
+        get() = if (presented) stage.t else .0
 
     val patterns: Map<String, Entry>
         get() = routes
@@ -70,7 +73,7 @@ class Director(
 
     fun returnVisit() {
         chapterPlayed = running?.tale?.habitat == "chapter"
-        run = 0
+        run = if (active) 1 else 0
         beat = ""
         requested = false
     }
@@ -93,6 +96,10 @@ class Director(
                     parts[2].toIntOrNull()?.takeIf { it in n..10000000 } ?: return@forEach
                 val end = parts[3].toIntOrNull()?.takeIf { it in 1..15 } ?: return@forEach
                 val path = parts[4].toIntOrNull()?.takeIf { it in 0..1 } ?: return@forEach
+                // One row per title. An impossible or duplicate row must not
+                // replace a valid completion or desynchronise recent/serial.
+                if (entry.count != 0 || end.countOneBits() > n || end and (5 shl path) == 0)
+                    return@forEach
                 entry.count = n
                 entry.last = whenSeen
                 entry.seen = end
@@ -183,9 +190,11 @@ class Director(
 
     private fun begin(e: Entry, now: Double) {
         running = e
+        presented = false
         stage.coverage?.clear()
         lane = 0
-        watching = false
+        foreground = false
+        answerAt.fill(1.0)
         started = now
         reacted = false
         requested = false
@@ -208,7 +217,8 @@ class Director(
 
     // One tap is still a frog. A short four-beat phrase is allowed to finish under a visitor.
     fun water(x: Double, y: Double, now: Double): Boolean {
-        if (y < 201 || y >= 222 || x !in 0.0..240.0) return false
+        if (y !in 201.0..<222.0 || x !in 0.0..240.0 || !now.isFinite()) return false
+        if (pending != null) return true
         if (now - beatTime > .84) beat = ""
         beat += min(2, (x / 80).toInt()).toString()
         beatTime = now
@@ -216,9 +226,11 @@ class Director(
         choiceY = y
         if (beat.length == 4) {
             val e = routes[beat]
-            if (e != null && pending == null) {
+            if (e != null) {
                 pending = e
                 queueMark = now
+                queueX = x.roundToInt().coerceIn(0,239)
+                queueY = y.roundToInt().coerceAtMost(221)
             }
             beat = ""
         }
@@ -229,11 +241,13 @@ class Director(
     // radius isn't permission to summon an actor behind a tree or offstage.
     internal var scenery: Lake? = null
 
-    fun visibleTarget(x: Double, y: Double): Boolean =
-        active && targetX in 0.0..239.0 && targetY in 70.0..221.0 &&
-            abs(x - targetX) < 22 && abs(y - targetY) < 21 &&
-            scenery?.behindLeaves(x, y) != true && scenery?.behindLeaves(targetX, targetY) != true &&
-            stage.coveredAtFocus(scenery)
+    fun visibleTarget(x: Double, y: Double): Boolean {
+        if (!active || !presented || x !in 0.0..<240.0 || y !in 70.0..<222.0) return false
+        val dx = (x-targetX)/22
+        val dy = (y-targetY)/21
+        return dx*dx+dy*dy < 1.0 && scenery?.behindLeaves(x,y) != true &&
+            scenery?.behindLeaves(targetX,targetY) != true && stage.coveredAtFocus(scenery)
+    }
 
     fun touch(x: Double, y: Double, now: Double): Boolean {
         if (beat.isNotEmpty() && water(x, y, now)) return true
@@ -246,7 +260,7 @@ class Director(
             return true
         }
         if (water(x, y, now)) return true
-        if (!active && x in 40.0..200.0 && y in 137.0..153.0) {
+        if (!active && x in 40.0..200.0 && y in 137.0..153.0 && scenery?.behindLeaves(x,y) != true) {
             requested = true
             return true
         }
@@ -269,14 +283,18 @@ class Director(
             recent = e
             if (e.tale.habitat == "chapter") chapterPlayed = true
             running = null
+            presented = false
             store(save())
             due = now + 3.8 + rng.nextDouble() * 5.5
             if (run % 3 == 0) legacyUntil = now + .8
+            // Cast rehearses on the inactive -> active edge. Keep the cue
+            // reserved, but expose the exit for one simulation tick first.
+            return
         }
         if (beat.isNotEmpty() && now - beatTime > .84) {
             val single = beat.length == 1
             beat = ""
-            if (single && clear && !active && pending == null) {
+            if (single && clear && !active && pending == null && !requested) {
                 frog(choiceX, choiceY)
                 return
             }
@@ -304,39 +322,65 @@ class Director(
     // giving away a response to a tap or flipping depth halfway across a guest.
     private val rehearsal = IntArray(0)
     private var lane = 0
-    private var watching = false
+    private var foreground = false
+    private val answerAt = DoubleArray(2)
     private var attendFrom = 1.0
     private var attendUntil = .0
-    internal val inFront get() = active && lane < 0
+    internal val inFront get() = active && foreground
+
+    private fun crossing(q: Double): Double {
+        val z = min(q/.29,(1-q)/.24).coerceIn(.0,1.0)
+        return z*z*(3-2*z)
+    }
 
     internal fun stageVisit(v: Scene, p: Palette, night: Boolean, duckX: Double) {
         val e = running ?: return
+        val ink = stage.coverage ?: return
         var usual = 0.0
-        var far = 7.0
-        var near = 7.0
-        var peak = 0.0
+        var far = 240.0
+        var near = 240.0
+        var plane = 0
+        // The bird cruises until about .26, then coasts to a stop. Allow
+        // room for either heading, the bill, and a little residual drift.
+        val reach = 28 + 1.75*e.tale.seconds
         attendFrom = 1.0
         attendUntil = .0
-        for (i in 0..7) {
-            val q = .26 + i*.07
+        for (i in 0..10) {
+            val q = (16+i*7)/100.0
             val time = q*e.tale.seconds
+            val shift = crossing(q)
             for (path in branch%2..(if (q<.45) branch%2 else branch%2+2) step 2) {
                 stage.begin(rehearsal,v,p,night,time,e.tale.seconds,path,mirror,duckX)
                 e.book.play(stage,e.index)
+                val x = stage.targetX
                 val y = stage.targetY
-                if (!y.isFinite() || stage.targetX !in 0.0..239.0) continue
-                peak = max(peak,y)
-                if (y>96 && abs(stage.targetX-duckX)<48) {
-                    attendFrom = min(attendFrom,q-.04)
-                    attendUntil = max(attendUntil,q+.05)
+                if (y>96 && stage.coveredAtFocus(null)) {
+                    if (abs(x-duckX)<48) {
+                        attendFrom = min(attendFrom,q-.04)
+                        attendUntil = max(attendUntil,q+.05)
+                    }
+                    if (q >= (if (path>=2) .51 else .60) && q<=.76 && abs(x-duckX)<96)
+                        answerAt[path/2] = min(answerAt[path/2],q)
                 }
-                if (y<149 || y>218) continue
-                // Penalise a guest sharing the duck's body height, especially
-                // inside the strip the bird could reach at cruising speed.
-                val weight = if (abs(stage.targetX-duckX)<44) 1.0 else .35
-                usual += weight*max(0.0,25-abs(y-178))
-                far += weight*max(0.0,25-abs(y-160))
-                near += weight*max(0.0,25-abs(y-197))
+                // Score the painted silhouette, not just the eye of a tall
+                // swimmer. Include cargo and companions but not their wakes.
+                // Account for the actual lane ramp on entry and departure.
+                var k = ink.nextSetBit(146*240)
+                while (k>=0 && k<212*240) {
+                    val u = k%240
+                    val row = k/240
+                    val dx = abs(u-duckX)
+                    if (dx<reach) {
+                        val lead = abs(u-x)<=8 && abs(row-y)<=8
+                        val weight = (if (lead) 3 else 1)*min(1.0,(reach-dx)/15)
+                        val dy = row-178.0
+                        usual += weight*max(0.0,15-abs(dy))
+                        far += weight*max(0.0,15-abs(dy+17*shift))
+                        near += weight*max(0.0,15-abs(dy-18*shift))
+                        if (lead) plane += if (row>=187) 1 else -1
+                    }
+                    k = ink.nextSetBit(k+1)
+                }
             }
         }
         lane = when {
@@ -344,7 +388,8 @@ class Director(
             far < near -> -17
             else -> 18
         }
-        watching = peak>95
+        foreground = lane<0 || lane==0 && plane>0
+        ink.clear()
     }
 
     // Never feed last displayed pose back into a fixed-step simulation: the
@@ -355,16 +400,14 @@ class Director(
     internal fun fraction(now: Double) = running?.let { (now-started)/it.tale.seconds } ?: .0
     internal fun lane(now: Double): Double {
         if (lane==0 || !active) return 0.0
-        val q = fraction(now)
-        val z = min(q/.29,(1-q)/.24).coerceIn(.0,1.0)
-        return lane*z*z*(3-2*z)
+        return lane*crossing(fraction(now))
     }
 
     internal fun reaction(now: Double): Int {
         val e = running ?: return 0
-        if (reacted || fraction(now) < (if (branch >= 2) .51 else .60)) return 0
+        val q = fraction(now)
+        if (reacted || q < answerAt[branch/2] || q>.76) return 0
         reacted = true
-        if (!watching) return 0
         val gesture = (e.index+e.group*2+e.count+branch%2)%4
         if (lane != 0) return if (gesture==0) 1 else 3
         return when {
@@ -388,21 +431,31 @@ class Director(
         if (e != null) {
             stage.begin(pixels, v, p, night, now - started, e.tale.seconds, branch, mirror, x, y)
             e.book.play(stage, e.index)
+            stage.captureFocus()
+            presented = pixels.isNotEmpty()
         }
-        val q = (now - queueMark) / 1.35
-        if (q in 0.0..1.0) {
-            val cx = choiceX.roundToInt()
-            val cy = choiceY.roundToInt()
-            for (i in -1..1) {
-                val xx = cx + (i * 18 * q).roundToInt()
-                val yy = cy - ((12 + 7 * (1 - abs(i))) * sin(PI * q)).roundToInt()
-                if (xx in 1..238 && yy in 154..221) {
-                    pixels[yy * 240 + xx] = p.gold
-                    if (q < .72) {
-                        pixels[(yy - 1) * 240 + xx] = p.cream
-                        pixels[yy * 240 + xx + 1] = p.light
-                    }
-                }
+        // Three gold drops acknowledge the fourth beat, not a subsequent
+        // tap. Near water: 160 px/s². Each return dents its own landing site.
+        val age = now-queueMark
+        if (age !in .0..1.15 || pixels.isEmpty()) return
+        for (i in -1..1) {
+            val u = age-.025*abs(i)
+            val speed = if (i==0) 76 else 61+2*i
+            val flight = speed/80.0
+            if (u<0 || u>=flight+.18) continue
+            val drift = (queueX.coerceIn(19,220)-queueX)+i*17
+            val xx = queueX+(drift*min(1.0,u/flight)).roundToInt()
+            if (u<flight) {
+                val yy = queueY-(u*(speed-80*u)).roundToInt()
+                val k = yy*240+xx
+                pixels[k] = p.gold
+                pixels[k-240] = p.cream
+                if (xx<239) pixels[k+1] = p.gold
+            } else {
+                val radius = 1+((u-flight)*14).roundToInt()
+                val k = queueY*240+xx
+                if (xx>=radius) pixels[k-radius] = p.light
+                if (xx+radius<240) pixels[k+radius] = p.light
             }
         }
     }

@@ -29,29 +29,33 @@ class Lake {
     private var lastPalette: Palette? = null
     private var lastSeason = -1
     private var lastSway = Int.MIN_VALUE
-    private var lastNight = false
+    private var lastDaylight = -1.0
 
+    // Two disjoint planes share the mask: cached trees above the water,
+    // live reeds below it. Neither reflections nor rain intercept a tap.
     fun behindLeaves(x: Double, y: Double): Boolean {
+        if (!x.isFinite() || !y.isFinite()) return false
         val ix = r(x)
         val iy = r(y)
-        return ix in 0 until W && iy in 0..153 && leaves[iy * W + ix] != 0
+        return ix in 0 until W && iy in 0 until H && leaves[iy * W + ix] != 0
     }
 
-    private fun foliage(v: Scene, p: Palette, s: Sun) {
+    private fun foliage(v: Scene, p: Palette) {
+        val day = daylight(v)
         val sway = sway(v)
-        if (lastPalette == p && lastSeason == v.season && lastSway == sway && lastNight == s.night)
+        if (lastPalette == p && lastSeason == v.season && lastSway == sway && lastDaylight == day)
             return
         val base = pixels
-        leaves.fill(0)
+        leaves.fill(0, 0, W * 154)
         pixels = leaves
-        grove(v, p, true, s)
+        grove(v, p, true, day)
         pixels = base
         leafCount = 0
         for (i in 0 until W * 154) if (leaves[i] != 0) branches[leafCount++] = i
         lastPalette = p
         lastSeason = v.season
         lastSway = sway
-        lastNight = s.night
+        lastDaylight = day
     }
 
     private fun drape() {
@@ -113,6 +117,11 @@ class Lake {
             "152338 344960 5d7988 b1beb5 657f8a 486073 344963 1b3347 1c484d 527572 5b8390 203b51 89adb1 bfd4cc e4e4d3 ecbe71 e06d4f 102236"
         )
 
+    private val skyInks = IntArray(18)
+    private val deepWeights =
+        arrayOf(17 to .65, 0 to .37, 1 to .18, 11 to .42, 7 to .36, 6 to .3, 8 to .21)
+    private val keyWeights = arrayOf(10 to .26, 12 to .42, 9 to .28, 2 to .10, 13 to .15)
+
     private fun light(v: Scene): Palette {
         val d = v.hour - v.rise
         val e = v.set - v.hour
@@ -121,18 +130,15 @@ class Lake {
         val frost = ease((m + 1.1) / 1.5)
         val day = ease((m - .7) / 2.75)
         val grey = clamp(.25 * v.cloud + .27 * ease((v.cloud - .6) / .4) + v.rain * .66)
-        val p =
-            IntArray(18) { i ->
-                mix(
-                    mix(midnight[i], mix(sun[i], noon[i], day), frost),
-                    storm[i],
-                    grey * (.22 + .78 * frost),
-                )
-            }
-        for ((i, n) in
-            listOf(17 to .65, 0 to .37, 1 to .18, 11 to .42, 7 to .36, 6 to .3, 8 to .21)) p[i] =
-            mix(p[i], v.tone.deep, n)
-        for ((i, n) in listOf(10 to .26, 12 to .42, 9 to .28, 2 to .10, 13 to .15)) p[i] =
+        val p = skyInks
+        for (i in p.indices) p[i] =
+            mix(
+                mix(midnight[i], mix(sun[i], noon[i], day), frost),
+                storm[i],
+                grey * (.22 + .78 * frost),
+            )
+        for ((i, n) in deepWeights) p[i] = mix(p[i], v.tone.deep, n)
+        for ((i, n) in keyWeights) p[i] =
             mix(
                 p[i],
                 if (i == 10) mix(v.tone.strong, v.tone.side, .45) else v.tone.key,
@@ -229,49 +235,145 @@ class Lake {
     private lateinit var sun: Sun
     private lateinit var hues: Palette
 
-    private fun twinkle(t: Double, i: Int) = sin(t * 1.4 + i) > .6
-    private fun beacon(t: Double, x: Int) = sin(t * 2 + x) > .22
-    private fun sway(v: Scene) = r(sin(v.time * 1.6) * (v.rain + .5))
+    private fun twinkle(t: Double, i: Int) = sin(t * (.89 + i % 7 * .12) + i) > .57
+    private fun beacon(t: Double, x: Int) = sin(t * (1.94 + x % 5 * .13) + x) > .72
+    // A gust travels right to left, as does the slant of the rain. The two
+    // periods leave intervals of calm; even dry air can turn a leaf.
+    private fun groveWind(t: Double, rain: Double) =
+        (.72 * sin(1.36 * t) + .28 * sin(2.13 * t + .6)) * (1 + .45 * rain) - .65 * rain
+
+    private fun sway(v: Scene): Int {
+        // Exact integer poses, not a time bucket. Two bits per displacement
+        // (-2..1), for the exposed and trailing sprays of each bank.
+        fun pose(t: Double) = floor(groveWind(t, v.rain) + 2.5).toInt().coerceIn(0, 3)
+        fun bank(t: Double) = pose(t) or (pose(t - .26) shl 2)
+        return bank(v.time) or (bank(v.time - 1.67) shl 4)
+    }
 
     private fun background(v: Scene) {
         val t = v.time
         val old = previous
-        var same = old != null && v.hour == old.hour && v.rise == old.rise &&
-            v.set == old.set && v.cloud == old.cloud && v.rain == old.rain &&
-            v.season == old.season && v.tone == old.tone && sway(v) == lastSway
-        var bits = 0
-        for (j in 0 until 6) if (twinkle(t, j*13)) bits = bits or (1 shl j)
-        for (i in beacons.indices) if (beacon(t, beacons[i].first)) bits = bits or (64 shl i)
+        val sameLight = old != null && v.hour == old.hour && v.rise == old.rise &&
+            v.set == old.set && v.cloud == old.cloud && v.rain == old.rain && v.tone == old.tone
+        val bits = switches(v)
+        var same = sameLight && old?.season == v.season && sway(v) == lastSway && lights == bits
+        val q = v.cloud
+        // Wind goes with the rain. Never multiply elapsed time by a forecast
+        // value: scrubbing after a long visit must not teleport a cloud.
+        val parallax = 3 * sin(v.hour * PI / 12)
+        val resized = old == null || old.cloud != q
         for (j in cloudX.indices) {
-            val x = when (j) {
-                0 -> r(15 + 20 * sin(t * .04))
-                1 -> r(211 + 24 * sin(t * .024))
-                2 -> r(83 + 11 * sin(t * .062))
-                3 -> r(163 + 13 * sin(t * .036))
-                else -> r((j * 127 + 16 + t * (.42 + .24 * (j % 3)) + v.hour * 1.2) % 420 - 90)
+            if (resized) cloudScale[j] = cloudSize(j, q)
+            val sc = cloudScale[j]
+            if (sc < .04) continue
+            val origin = when (j) {
+                0 -> 15
+                1 -> 211
+                2 -> 83
+                3 -> 163
+                else -> (j * 127 + 30) % 420 - 90
             }
-            if (cloudX[j] != x) same = false
+            val speed = when (j) {
+                0, 1 -> .84
+                2 -> .40
+                3 -> .53
+                else -> .28 + .19 * (j % 3)
+            }
+            // Both wrap positions are beyond even the widest detached wisp.
+            val pos = origin + parallax * speed - t * speed + 1.8 * sin(t * .08 + j)
+            val centre = r(pos - 400 * floor((pos + 80) / 400))
+            val margin = r(51 * sc) + 12
+            val offstage = centre + margin < 0 || centre - margin >= W
+            val x = if (offstage) -80 else centre
+            val lift = if (offstage || sc < .35) 0 else r(1.55 * sin(t * (.21 + j * .009) + j * 2.3))
+            if (cloudX[j] != x || cloudLift[j] != lift) same = false
             cloudX[j] = x
+            cloudLift[j] = lift
         }
-        if (same && lights == bits) {
+        if (same) {
             skyline.copyInto(pixels)
             return
         }
         lights = bits
         previous = v
-        hues = light(v)
+        if (!sameLight) hues = light(v)
         sun = sky(v, hues)
         clouds(v, hues, sun)
         city(v, hues, sun)
-        grove(v, hues, false, sun)
-        foliage(v, hues, sun)
+        grove(v, hues, false, daylight(v))
+        foliage(v, hues)
         drape()
+        resolveDisk(hues, sun)
         pixels.copyInto(skyline, endIndex = skyline.size)
+    }
+
+    // Astronomical day still belongs to the cast. Reflected light on surfaces
+    // lasts past sunset, and comes from the sun's horizon, not the new moon.
+    private fun daylight(v: Scene) = ease((min(v.hour - v.rise, v.set - v.hour) + .77) / 1.40)
+    private fun solarX(v: Scene, s: Sun) = when {
+        v.hour < v.rise -> 52
+        v.hour > v.set -> 175
+        else -> s.x
+    }
+
+    private fun starCount(v: Scene) =
+        r(78 * (1 - v.cloud) * ease(max(v.rise - v.hour, v.hour - v.set) / 1.25))
+
+    private fun switches(v: Scene): Int {
+        val t = v.time
+        var bits = 0
+        for (j in 13 until starCount(v) step 13) {
+            if (j == 52 || !twinkle(t, j)) continue // behind the forecast
+            val i = j / 13
+            bits = bits or (1 shl i)
+            if (twinkle(t - .45, j) && twinkle(t + .45, j)) bits = bits or (64 shl i)
+        }
+        for (i in beacons.indices) if (beacon(t, beacons[i].first)) bits = bits or (4096 shl i)
+        // A room lights up before its neighbour goes dark. Different routines
+        // on either bank of the skyline; no frame-to-frame random windows.
+        if (min(v.hour - v.rise, v.set - v.hour) < .6) {
+            val west = t % 27
+            val east = t % 39
+            if (west < 4 || west >= 14) bits = bits or 0x8000
+            if (west >= 2 && west < 16) bits = bits or 0x10000
+            if (east >= 6 && east < 13 || east >= 25 && east < 32) bits = bits or 0x20000
+            if (east >= 10 && east < 27) bits = bits or 0x40000
+        }
+        return bits
+    }
+
+    private val cloudLift = IntArray(10)
+    private val cloudScale = DoubleArray(10)
+
+    // Temporary stencil indices, never ARGB colours. Opaque clouds, roofs and
+    // foliage overwrite them. Resolve before caching or sampling the lake so
+    // even a narrow gap between towers contributes exactly its visible area.
+    private val diskCream = 1
+    private val diskGold = 2
+    private var diskArea = 0
+
+    private fun resolveDisk(p: Palette, s: Sun) {
+        if (diskArea == 0) return
+        val cream = mix(p.cream, p.haze, 1 - s.beam)
+        val gold = mix(p.gold, p.haze, 1 - s.beam)
+        var visible = 0
+        for (y in s.y - s.r..min(153, s.y + s.r)) {
+            val centre = y * W + s.x
+            for (i in centre - s.r..centre + s.r) {
+                when (pixels[i]) {
+                    diskCream -> pixels[i] = cream
+                    diskGold -> pixels[i] = gold
+                    else -> continue
+                }
+                visible++
+            }
+        }
+        val beam = s.beam * (visible.toDouble() / diskArea) * ease((144 - s.y) / 24.0)
+        if (beam != s.beam) sun = s.copy(beam = beam)
     }
 
     private fun sky(v: Scene, p: Palette): Sun {
         val h = v.hour
-        val t = v.time
         val zenith = mix(p.top, p.sky, .46)
         band(0, 57, p.top, zenith, 4)
         band(57, 101, zenith, p.haze, 1)
@@ -282,74 +384,132 @@ class Lake {
         val night = day < 0 || day > 1
         val show = if (night) moon else day
         val x = r(52 + 123 * show)
-        val y = r(157 - 86 * max(0.0, sin(PI * show)).pow(.46))
+        // Keep the original arch; meet its value and slope at .18 without
+        // the vertical tangent at either horizon during a slow scrub.
+        val arc = max(0.0, sin(PI * show))
+        val u = arc / .18
+        val height = if (u >= 1) arc.pow(.46) else .18.pow(.46) * u * (1.54 - .54 * u)
+        val y = r(157 - 86 * height)
         val radius = if (night) 10 else 17
+        val luminous = 1 - ease((v.cloud - .54) / .43)
+        diskArea = 0
         if (night) {
-            var j = 0
-            while (j < 78 * (1 - v.cloud) * ease(min(abs(h - v.rise), abs(h - v.set)) / 1.25)) {
-                val a = f(240 * dice(j, 22))
+            val stars = starCount(v)
+            for (j in 0 until stars) {
+                val a = f(W * dice(j, 22))
                 val b = f(105 * dice(j, 65))
-                if (!(b < 63 && (a < 100 || a > 152))) {
-                    dot(a, b, if (j % 5 != 0) p.mid else p.light)
-                    if (j % 13 == 0 && twinkle(t, j)) {
-                        rect(a - 1, b, 3, 1, p.light)
-                        rect(a, b - 1, 1, 3, p.light)
-                    }
+                if (b < 63 && (a < 100 || a > 152)) continue
+                if ((a - x) * (a - x) + (b - y) * (b - y) <= (radius + 1) * (radius + 1)) continue
+                val index = j / 13
+                val bright = j % 13 == 0 && lights and (1 shl index) != 0
+                if (bright && lights and (64 shl index) != 0) {
+                    rect(a - 1, b, 3, 1, p.mid)
+                    rect(a, b - 1, 1, 3, p.mid)
                 }
-                j++
+                dot(a, b, if (bright) p.cream else if (j % 5 == 0) p.light else p.mid)
             }
         }
-        val luminous = 1 - ease((v.cloud - .54) / .43)
-        val halo = mix(p.haze, if (night) p.mid else p.rim, .6)
-        if (luminous > .02)
-            for (j in -radius - 17..radius + 17) for (i in -radius - 17..radius + 17) {
-                val l = sqrt((j * j + i * i).toDouble())
-                if (l > radius && j + y > 51 && j + y < 144) {
-                    val a = (1 - (l - radius) / 17) * luminous * ease((j + y - 51) / 13.0)
-                    if (a > 0 && cut(i, j, a * .79))
-                        dot(
-                            i + x,
-                            j + y,
-                            if (a > .82 && !night) mix(p.light, p.cream, .28)
-                            else if (night) p.sky else halo,
-                        )
+        if (luminous <= 0) return Sun(x, y, night, radius, 0.0)
+        val halo = mix(p.haze, if (night) p.mid else p.rim, .60)
+        val inner = if (night) mix(p.haze, p.light, .26) else mix(p.light, p.cream, .28)
+        val glow = luminous * ease((151 - y) / 25.0) * (if (night) .58 else .79)
+        val outer = radius + 17
+        for (j in -outer..outer) {
+            val row = y + j
+            val strength = glow * ease((row - 51) / 13.0)
+            for (i in -outer..outer) {
+                val d = i * i + j * j
+                if (d > radius * radius) {
+                    if (strength > 0 && d < outer * outer && row < 144) {
+                        val falloff = (outer - sqrt(d.toDouble())) / 17
+                        if (cut(i, j, falloff * strength)) dot(x + i, row, if (falloff > .82) inner else halo)
+                    }
+                    continue
                 }
-                if (l > radius) continue
                 if (night && (i - 5) * (i - 5) + (j + 4) * (j + 4) < radius * radius * .84) continue
-                dot(
-                    i + x,
-                    j + y,
-                    mix(
-                        if (cut(i, j, (j.toDouble() / radius - .25) * .95)) p.gold else p.cream,
-                        p.haze,
-                        1 - luminous,
-                    ),
-                )
+                diskArea++
+                if (row >= 154) continue
+                pixels[row * W + x + i] =
+                    if (cut(i, j, (j.toDouble() / radius - .25) * .95)) diskGold else diskCream
             }
-        return Sun(x, y, night, radius, luminous * clamp((134 - y) / 18.0))
+        }
+        return Sun(x, y, night, radius, luminous)
+    }
+
+    private fun cloudSize(j: Int, q: Double): Double {
+        var sc = (.73 + j % 3 * .19) * (.85 + q * .55)
+        if (j < 4) sc *= ease((q + .025 - (if (j == 1 || j == 3) .035 else 0.0)) / .24)
+        else sc *= .65 * ease((q - .22 - (j - 4) * .055) / .38)
+        if (j == 3) sc *= .52 + .48 * ease((q - .45) / .42)
+        if (j == 2) sc *= .54 * ease((q - .16) / .19)
+        return sc
+    }
+
+    // Sample the old lobe envelopes at half-pixel spacing once. Read them
+    // backwards from each output column, never stretching a Bayer cell or
+    // overpainting its neighbour when coverage passes through unit scale.
+    private val crowns = run {
+        val lobes = arrayOf(
+            intArrayOf(-34, 3, 7), intArrayOf(-26, 4, 7), intArrayOf(-18, 7, 7),
+            intArrayOf(-11, 6, 8), intArrayOf(-4, 11, 8), intArrayOf(4, 16, 11),
+            intArrayOf(14, 8, 7), intArrayOf(21, 5, 7), intArrayOf(29, 3, 8),
+            intArrayOf(38, 1, 3),
+        )
+        Array(10) { j ->
+            DoubleArray(169) { sample ->
+                val a = sample * .5 - 42
+                var height = 0.0
+                for (lobe in lobes) {
+                    val dx = (a - lobe[0]) / lobe[2]
+                    if (abs(dx) > 1) continue
+                    val l = lobe[1] * (.62 + dice(j, lobe[0]) * .7)
+                    height = max(height, l * (.30 + .70 * sqrt(1 - dx * dx)))
+                }
+                height * (if (j == 1) 1.09 else 1.0)
+            }
+        }
+    }
+
+    // The distant cloud deck belongs to the horizon. Its edge must continue
+    // on BOTH sides of the sun; a cut in the disc alone floats in clear air.
+    private val stratusRim = IntArray(W) { x ->
+        r(2.2 * sin(x * .104) + 1.5 * cos(x * .19) + .8 * sin(x * .41) +
+            13 * ease((abs(x - 114) - 18) / 52.0))
+    }
+
+    private fun stratus(q: Double, p: Palette) {
+        val level = 147 - r(96 * ease((q - .74) / .23))
+        val shade = mix(p.sky, p.haze, .28)
+        val lip = mix(p.sky, p.haze, .60)
+        val lowLip = mix(p.haze, p.rim, .18)
+        for (x in 0 until W) {
+            val top = max(53, level + stratusRim[x])
+            for (y in top until 143) {
+                pixels[y * W + x] = when {
+                    y == top -> if (y < 101) lip else lowLip
+                    y >= 101 -> if (cut(x, y, (y - 101) / 42.0)) p.rim else p.haze
+                    cut(x, y, (y - 57) / 44.0) -> p.haze
+                    else -> shade
+                }
+            }
+        }
     }
 
     private fun clouds(v: Scene, p: Palette, s: Sun) {
         val q = v.cloud
+        if (q > .74) stratus(q, p)
+        val day = daylight(v)
+        val sunX = solarX(v, s)
+        val low = day * (1 - ease(min(v.hour - v.rise, v.set - v.hour) / 2.5))
         val dark = mix(p.sky, p.shade, .28 + q * .38)
-        val body = if (s.night) p.sky else p.haze
-        val lit = mix(p.cream, p.haze, q * .42)
-        val lobes =
-            arrayOf(
-                intArrayOf(-34, 3, 7),
-                intArrayOf(-26, 4, 7),
-                intArrayOf(-18, 7, 7),
-                intArrayOf(-11, 6, 8),
-                intArrayOf(-4, 11, 8),
-                intArrayOf(4, 16, 11),
-                intArrayOf(14, 8, 7),
-                intArrayOf(21, 5, 7),
-                intArrayOf(29, 3, 8),
-                intArrayOf(38, 1, 3),
-            )
-        for (j in 0 until 10) {
-            val z = j % 3
-            var sc = (.73 + z * .19) * (.85 + q * .55)
+        val body = mix(p.sky, p.haze, day)
+        val lit = mix(mix(p.sky, p.haze, .30), mix(p.cream, p.haze, q * .42), day)
+        val bounce = low * (1 - .70 * q)
+        val under = mix(body, p.rim, bounce)
+        val underShade = mix(dark, p.rim, bounce)
+        for (j in cloudX.indices) {
+            val sc = cloudScale[j]
+            if (sc < .04) continue
             val u = cloudX[j]
             val b = when (j) {
                 0 -> 90
@@ -358,53 +518,72 @@ class Lake {
                 3 -> 104
                 else -> r(112 - (j * 37 % 32) + (1 - q) * 13)
             }
-            if (j < 4) sc *= ease((q + .025 - (if (j == 1 || j == 3) .035 else 0.0)) / .24)
-            if (j > 3) sc *= .65 * ease((q - .22 - (j - 4) * .055) / .38)
-            if (sc < .04) continue
-            if (j == 3) sc *= .52 + .48 * ease((q - .45) / .42)
-            if (j == 2) sc *= .54 * ease((q - .16) / .19)
-            for (a in -44..44) {
-                val x = u + r(a * sc)
-                if (x < 0 || x >= W) continue
-                var height = 0.0
-                for (lobe in lobes) {
-                    val dx = (a - lobe[0]).toDouble() / lobe[2]
-                    if (abs(dx) > 1) continue
-                    val l = lobe[1] * (.62 + dice(j, lobe[0]) * .7)
-                    height = max(height, l * (.30 + .70 * sqrt(1 - dx * dx)))
-                }
-                val hh = min(b - 70, r(height * sc * (if (j == 1) 1.09 else 1.0)))
-                val bot = b - f(dice(f(a / 6.0), j) * 2)
+            val reach = f(41 * sc)
+            val toward = ((sunX - u) / 70.0).coerceIn(-1.0, 1.0)
+            for (dx in max(-reach, -u)..min(reach, W - 1 - u)) {
+                val a = dx / sc
+                val sample = 84 + a * 2
+                val k = f(sample)
+                val profile = crowns[j]
+                val height = profile[k] + (profile[k + 1] - profile[k]) * (sample - k)
+                // Only the billowing crown rises. Its base and the texture on
+                // the flanks stay locked to this air mass as it travels.
+                val lift = cloudLift[j] * clamp(1 - abs(a - 4) / 13) * min(sc, 1.0)
+                val hh = min(b - 70, r(height * sc + lift))
                 if (hh <= 0) continue
+                val bot = b - f(dice(f(dx / 6.0), j) * 2)
+                val scallop = r(1.3 * sin(dx * .21) + 1.6 * cos(dx * .32))
+                val face = toward * (a - 4) / 38
+                val light = .86 + day * (.32 + face * .32) - q * .53
                 for (n in 0 until hh) {
-                    val y = bot - n
                     val edge = hh - n
-                    val scallop = r(1.3 * sin(a * .21) + 1.6 * cos(a * .32))
-                    val k =
-                        if (!s.night && (edge <= 1 || cut(a, n, 1.28 - edge * .104 - q * .56))) lit
-                        else if (cut(a, n, .61 - (n - scallop) * .112)) dark else body
-                    rect(x, y, if (sc > 1) 2 else 1, 1, k)
+                    val ink = when {
+                        edge == 1 || cut(dx, n, light - edge * .112) -> lit
+                        cut(dx, n, .61 - (n - scallop) * .112) ->
+                            if (n == 0 && face > -.4) underShade else dark
+                        n == 0 && face > -.4 -> under
+                        else -> body
+                    }
+                    pixels[(bot - n) * W + u + dx] = ink
                 }
             }
             for (i in 0 until 2) {
+                val width = r((2 + f(dice(j, i) * 11)) * ease((sc - .12) / .68))
+                if (width == 0) continue
                 val x = r(u + (dice(i, j + 63) - .5) * 102 * sc)
-                rect(
-                    x,
-                    b + r(dice(i, j + 332) * 5),
-                    2 + f(dice(j, i) * 11),
-                    1,
-                    if (i % 2 != 0) body else dark,
-                )
+                val y = b + r(dice(i, j + 332) * 5 * min(sc, 1.0))
+                rect(x, y, width, 1, if (i == 1) body else dark)
             }
         }
     }
 
+    private val skylineBlocks = arrayOf(
+        intArrayOf(14, 115, 11, 2),
+        intArrayOf(28, 108, 12, 1),
+        intArrayOf(41, 99, 11, 2),
+        intArrayOf(52, 115, 8, 1),
+        intArrayOf(61, 111, 10, 0),
+        intArrayOf(75, 120, 12, 1),
+        intArrayOf(88, 112, 9, 0),
+        intArrayOf(109, 129, 11, 1),
+        intArrayOf(132, 122, 9, 1),
+        intArrayOf(153, 117, 8, 1),
+        intArrayOf(166, 111, 11, 2),
+        intArrayOf(183, 106, 8, 0),
+        intArrayOf(192, 115, 13, 1),
+        intArrayOf(206, 98, 9, 2),
+        intArrayOf(216, 112, 11, 2),
+    )
+    private val streetLamps = intArrayOf(32, 66, 103, 121, 165, 187, 214)
+
     // Ibirapuera: retain the original roof lines. Dots describe light on a plane,
     // not a screen-space filter. A window is a solid interruption in that plane.
     private fun city(v: Scene, p: Palette, s: Sun) {
-        val t = v.time
-        val lights = ease((1.12 - min(v.set - v.hour, v.hour - v.rise)) / 1.72)
-        val rim = if (s.night) p.back else mix(p.light, p.cream, .58 * (1 - v.cloud * .65))
+        val altitude = min(v.set - v.hour, v.hour - v.rise)
+        val lights = ease((1.12 - altitude) / 1.72)
+        val day = daylight(v)
+        val sunX = solarX(v, s)
+        val rim = mix(p.back, mix(p.light, p.cream, .58 * (1 - v.cloud * .65)), day)
         val dusk = p.shade
         val stone = p.far
         val haze = p.haze
@@ -436,13 +615,16 @@ class Lake {
             val wall = if (n == 1) p.tower else dusk
             val sunFace = if (n == 1) p.back else p.far
             val shadow = if (n == 1) p.far else p.tower
+            val facing = ease(.5 + (sunX - x - w * .5) * (if (right) .014 else -.014))
+            val edge = mix(sunFace, rim, 1 - day * (1 - facing) * .75)
+            val exposed = 2 + 4 * ease(altitude / 1.5) + day * (facing - 1) * 3
             rect(x + 2, y - 2, w - 5, 2, wall)
             rect(x + 3, y - 3, 2, 1, sunFace)
             for (j in 0 until 144 - y) for (i in 0 until w) {
                 val k = if (right) w - 1 - i else i
                 val c =
                     when {
-                        k == 0 && n != 1 && j < 15 && !cut(i, j, (j - 6) * .11) -> rim
+                        k == 0 && n != 1 && j < 15 && !cut(i, j, (j - exposed) * .11) -> edge
                         k < side -> if (cut(i, j, (y + j - 107) * .044)) shadow else sunFace
                         cut(i, j, (j - 5) * .046 + (k - side) * .032) -> shadow
                         else -> wall
@@ -453,7 +635,16 @@ class Lake {
                 if (n == 2 && a < y + 15) rect(x + start, a, w - side - 1, 1, p.tower)
                 for (i in x + start + 1 until x + start + w - side - 1 step 3) {
                     val z = dice(i, a)
-                    if (z < .48 * lights + .009)
+                    val room = when {
+                        a == 117 && i == 53 -> 0x8000
+                        a == 117 && i == 56 -> 0x10000
+                        a == 108 && i == 186 -> 0x20000
+                        a == 108 && i == 189 -> 0x40000
+                        else -> 0
+                    }
+                    val occupied = if (room != 0 && lights > .55) this.lights and room != 0
+                        else z < .48 * lights + .009
+                    if (occupied)
                         rect(
                             i,
                             a,
@@ -465,31 +656,16 @@ class Lake {
                 }
             }
         }
-        for (z in
-            arrayOf(
-                intArrayOf(14, 115, 11, 2),
-                intArrayOf(28, 108, 12, 1),
-                intArrayOf(41, 99, 11, 2),
-                intArrayOf(52, 115, 8, 1),
-                intArrayOf(61, 111, 10, 0),
-                intArrayOf(75, 120, 12, 1),
-                intArrayOf(88, 112, 9, 0),
-                intArrayOf(109, 129, 11, 1),
-                intArrayOf(132, 122, 9, 1),
-                intArrayOf(153, 117, 8, 1),
-                intArrayOf(166, 111, 11, 2),
-                intArrayOf(183, 106, 8, 0),
-                intArrayOf(192, 115, 13, 1),
-                intArrayOf(206, 98, 9, 2),
-                intArrayOf(216, 112, 11, 2),
-            )) block(z[0], z[1], z[2], z[3])
-        for ((x, y) in beacons) {
+        for (z in skylineBlocks) block(z[0], z[1], z[2], z[3])
+        val standby = mix(p.tower, p.red, .24)
+        for (index in beacons.indices) {
+            val (x, y) = beacons[index]
             line(x - 3, y + 29, x, y + 6, p.tower)
             line(x + 3, y + 29, x, y + 6, p.tower)
             rect(x, y, 1, 23, p.tower)
             for (i in 4 until 22 step 4) rect(x - f(i / 8.0), y + i, 2 * f(i / 8.0) + 1, 1, p.tower)
             rect(x - 1, y + 10, 3, 2, p.shade)
-            dot(x, y, if (beacon(t, x)) p.red else p.light)
+            dot(x, y, if (this.lights and (4096 shl index) != 0) p.red else standby)
         }
         // Copan, obelisk, park trees and the auditorium stand where they did in 0.19.
         for (x in 0 until 26) {
@@ -501,17 +677,21 @@ class Lake {
                     66 + x,
                     y + n,
                     if (cut(x, n, (n - 5) * .069)) p.tower
-                    else if (lights > .65 && dice(x / 3, n) < .17) p.gold else side,
+                    else if (dice(x / 3, n) < .17 && lights > .38 + .50 * dice(n + 17, x / 3))
+                        p.gold else side,
                 )
             }
         }
+        val westSun = day * ease((sunX - 126) / 49.0)
+        val front = mix(mix(p.far, rim, day), p.far, westSun * .65)
+        val facet = mix(p.tower, rim, westSun * .78)
         for (y in 98 until 142) {
             val w = f((y - 98) / 17.0) + 1
-            rect(175 - w, y, w + 1, 1, if (s.night) p.far else rim)
-            rect(176, y, w, 1, p.tower)
+            rect(175 - w, y, w + 1, 1, front)
+            rect(176, y, w, 1, facet)
             for (i in 0..w) if (cut(i, y - 98, (y - 109) * .032)) dot(175 - i, y, stone)
         }
-        dot(175, 97, if (s.night) p.light else p.cream)
+        dot(175, 97, mix(p.light, p.cream, day))
         for (x in 0 until 240 step 3) {
             val y = r(137 + 2 * sin(x / 17.0) + dice(x, 27) * 3)
             val a = r(3 + dice(x, 38) * 4)
@@ -522,20 +702,21 @@ class Lake {
                 for (j in 0..h) if (cut(x + i, y - j, (h - j) * .11)) dot(x + i, y - j, p.leaf)
             }
         }
-        val stucco = if (s.night) p.far else mix(p.cream, p.light, v.cloud * .38)
+        val stucco = mix(p.far, mix(p.cream, p.light, v.cloud * .38), day)
+        val roof = mix(p.light, p.cream, day)
         for (x in 0 until 39) {
             val y = r(145 - x * .43)
             for (j in y..146) {
                 val c =
                     when {
                         x >= 36 -> p.tower
-                        j == y -> if (s.night) p.light else p.cream
+                        j == y -> roof
                         cut(x, j - 128, (j - 137) * .085) -> p.back
                         else -> stucco
                     }
                 dot(127 + x, j, c)
             }
-            if (x % 3 == 0) dot(127 + x, 145, if (s.night) p.gold else p.mid)
+            if (x % 3 == 0) dot(127 + x, 145, if (lights > .58 + .22 * dice(x, 97)) p.gold else p.mid)
         }
         for (x in 0 until 20) {
             val y = 146 - r(5.4 * sin(PI * x / 20))
@@ -550,40 +731,88 @@ class Lake {
             rect(x, 146, 2 + dice(i, 12) * 4, 1, p.leaf)
         }
         for (x in 0 until 240 step 3) rect(x, 150, 1 + dice(x, 45) * 2, 1, p.shade)
-        for (x in listOf(32, 66, 103, 121, 165, 187, 214)) {
+        val pool = mix(p.back, p.gold, .28)
+        for (x in streetLamps) {
             rect(x, 141, 1, 8, p.ink)
             rect(x - 1, 140, 3, 2, p.ink)
-            if (lights > .34) {
+            if (lights > .21 + .34 * dice(x, 52)) {
                 rect(x - 1, 141, 3, 1, p.gold)
                 dot(x, 141, p.cream)
                 rect(x - 2, 148, 5, 1, p.back)
+                rect(x - 1, 148, 3, 1, pool)
             }
         }
     }
 
-    private fun grove(v: Scene, p: Palette, near: Boolean, s: Sun) {
-        val sway = sway(v)
-        fun tuft(x: Int, y: Int, w: Int, h: Int, j: Int, deep: Int, body: Int, light: Int) {
+    // Geometry is independent of season and wind. Stamp the whole spray,
+    // including its local dither, rather than sliding dots over a static tree.
+    private inner class LeafSpray(private val w: Int, private val h: Int, j: Int) {
+        private val width = 2 * w + 1
+        private val height = 2 * h + 6
+        private val tones = ByteArray(width * height)
+
+        init {
             for (i in -w..w) {
                 val dx = i.toDouble() / w
                 val cap = sqrt(1 - dx * dx)
                 val a = r(h * cap + 1.7 * dice(f(i / 2.0), j) + sin((i + j).toDouble()))
                 val b = r(h * cap * .7 + 2 * dice(i, j))
-                rect(x + i, y - a, 1, a + b, deep)
                 val z = r(a * .53 + sin(i * .54 + j) * 2 + dice(i, j) * 2)
-                rect(x + i, y - a, 1, max(1, z), body)
-                for (k in 0 until z + 3) if (cut(i, k, .87 - k * .14 + sin(i * .8 + j) * .16))
-                    dot(x + i, y - a + k, if (k < z) light else body)
-                if (dice(j, i) > .78) dot(x + i + sway, y - a - 2, light)
+                val rim = (h + 5 - a) * width + i + w
+                val lit = .87 + sin(i * .8 + j) * .16
+                for (k in 0 until max(1, a + b)) {
+                    val glint = k < z + 3 && cut(i, k, lit - k * .14)
+                    tones[rim + k * width] = when {
+                        glint && k < z -> 3
+                        glint || k < z || k == 0 -> 2
+                        else -> 1
+                    }
+                }
+                // Keep the fine tips connected to their parent leaf.
+                val tip = dice(j, i)
+                if (tip > .78) tones[rim - width] = 2
+                if (tip > .90) tones[rim - 2 * width] = 3
             }
         }
-        for (d in listOf(-1, 1)) {
+
+        fun stamp(x: Int, y: Int, deep: Int, body: Int, light: Int) {
+            val left = x - w
+            val top = y - h - 5
+            val start = max(0, -left)
+            val end = min(width, W - left)
+            for (row in max(0, -top) until min(height, 154 - top)) {
+                val offset = (top + row) * W + left
+                for (i in start until end) {
+                    pixels[offset + i] = when (tones[row * width + i].toInt()) {
+                        1 -> deep
+                        2 -> body
+                        3 -> light
+                        else -> continue
+                    }
+                }
+            }
+        }
+    }
+
+    private val farSprays = Array(13) { LeafSpray(9, 7, it) }
+    private val crownSprays = Array(19) {
+        LeafSpray(r(8 + dice(it, 5) * 9), 6 + r(dice(it, 88) * 6), it + 42)
+    }
+    private val lowSprays = arrayOf(LeafSpray(12, 13, 31), LeafSpray(11, 10, 32), LeafSpray(8, 8, 33))
+    private val hedgeSprays = Array(8) { LeafSpray(8, 9, it) }
+
+    private fun grove(v: Scene, p: Palette, near: Boolean, day: Double) {
+        val wind = sway(v)
+        for (d in -1..1 step 2) {
+            val bank = if (d == 1) wind else wind ushr 4
+            val gust = (bank and 3) - 2
+            val follow = ((bank ushr 2) and 3) - 2
             fun X(i: Int) = if (d == 1) 239 - i else i
             if (!near) {
-                for (i in 0 until 13) {
+                for (i in farSprays.indices) {
                     val x = r(i * 3.5)
                     val y = r(115 + x * .63 + sin(i * 2.0) * 4)
-                    tuft(X(x), y, 9, 7, i, p.ink, p.leaf, p.mid)
+                    farSprays[i].stamp(X(x) + follow / 2, y, p.ink, p.leaf, p.mid)
                     rect(X(x), y + 5, 1, 146 - y, p.ink)
                 }
                 continue
@@ -592,29 +821,34 @@ class Lake {
             val flower = d < 0 && (spring || v.season == 3)
             val leaf =
                 if (flower)
-                    mix(p.mid, rgb(if (spring) "b576be" else "ffb440"), if (s.night) .32 else .66)
+                    mix(p.mid, rgb(if (spring) "b576be" else "ffb440"), .32 + .34 * day)
                 else mix(p.leaf, p.mid, if (v.season == 2) .54 else .18)
             val highlight =
                 if (flower)
-                    mix(p.light, rgb(if (spring) "fda2cc" else "ffd464"), if (s.night) .16 else .73)
+                    mix(p.light, rgb(if (spring) "fda2cc" else "ffd464"), .16 + .57 * day)
+                else if (v.season == 2) mix(p.mid, p.gold, .13 + .30 * day)
                 else mix(p.mid, p.light, .32)
             val base = if (d == 1) 108 else 83
+            line(X(2), min(149, base + 49), X(11), base + 24, p.ink, 5)
             for (i in 0 until 6) {
                 val a = r(i * 3.7 + 3)
                 val b = base + r(7 * sin(i * 3.7) + i * .6)
-                line(X(2), base + 49, X(11), base + 24, p.ink, 5)
                 line(X(12), base + 25, X(a), b, p.ink, 2)
                 line(X(1), base + 41, X(a), b + 8, p.ink, 2)
             }
-            for (i in 0 until 19) {
+            for (i in crownSprays.indices) {
                 val x = r(dice(i, d + 70) * (if (d == 1) 29 else 34))
                 val y = base + r(dice(i, d + 93) * 27) + r(x * .23) - 9
-                tuft(
-                    X(x),
+                // Exposed tips take the full gust. The sheltered rim follows
+                // by at most one pixel; the interior holds to the branches.
+                val bend = when {
+                    y <= base + 3 -> if ((x < 18) == (d == 1)) gust else follow
+                    x >= 25 -> (if (y <= base + 11) gust else follow).coerceIn(-1, 1)
+                    else -> 0
+                }
+                crownSprays[i].stamp(
+                    X(x) + bend,
                     y,
-                    r(8 + dice(i, 5) * 9),
-                    6 + r(dice(i, 88) * 6),
-                    i + 42,
                     p.ink,
                     if (i % 3 != 0) p.shade else leaf,
                     if (i % 3 != 0) leaf else highlight,
@@ -623,14 +857,15 @@ class Lake {
             // Lower boughs bridge the gap between canopy and scrub. Tall
             // hats emerge with their owners rather than drifting in isolation.
             if (d < 0) {
-                tuft(X(8), 122, 12, 13, 31, p.ink, p.shade, leaf)
-                tuft(X(19), 127, 11, 10, 32, p.ink, p.leaf, leaf)
-                tuft(X(28), 132, 8, 8, 33, p.ink, p.shade, leaf)
+                lowSprays[0].stamp(X(8), 122, p.ink, p.shade, leaf)
+                lowSprays[1].stamp(X(19) + follow / 2, 127, p.ink, p.leaf, leaf)
+                lowSprays[2].stamp(X(28) + gust.coerceIn(-1, 1), 132, p.ink, p.shade, leaf)
             }
-            for (j in 0 until 8) {
+            for (j in hedgeSprays.indices) {
                 val x = r(j * 4.6)
                 val y = r(137 + x * .36 + 4 * sin(j.toDouble()))
-                tuft(X(x), y, 8, 9, j, p.ink, p.leaf, leaf)
+                val bend = if (j == 4 || j == 6) follow.coerceIn(-1, 1) else 0
+                hedgeSprays[j].stamp(X(x) + bend, y, p.ink, p.leaf, leaf)
                 rect(X(x), y + 6, 1, 148 - y, p.ink)
             }
             // Roots and low ground cover at the mouths of the path. The top
@@ -651,107 +886,249 @@ class Lake {
     private val shiftA = DoubleArray(724) { 3 * sin((it - 16) * .038) }
     private val shiftB = DoubleArray(560) { 1.5 * sin((it - 270) * .09) }
 
+    // Water strokes never spill onto the path or sample the unpainted rows below the reeds.
+    private fun lakeStroke(x: Int, y: Int, width: Int, ink: Int) {
+        if (y !in 154..228) return
+        val end = min(x + width, W)
+        val row = y * W
+        for (i in max(x, 0) until end) pixels[row + i] = ink
+    }
+
     private fun water(v: Scene, p: Palette, s: Sun) {
         val t = v.time
+        val rain = clamp(v.rain)
         val base = mix(p.water, p.depth, .36)
-        val surf = if (s.night) p.far else mix(p.haze, p.light, .55)
-        val glow = p.cream
-        val shadow = p.shade
-        val silk = if (s.night) p.back else mix(p.light, p.cream, .32)
-        val warm = mix(p.gold, p.cream, .62)
-        for (j in 0..74) {
+        // The two disks change sides at the horizon. Their beams go dark behind
+        // the skyline; the diffuse light must not jump across the lake either.
+        val day = daylight(v)
+        val diffuseX = 120 + (s.x - 120) * ease((144 - s.y) / 24.0)
+        val surf = mix(p.far, mix(base, mix(p.haze, p.light, .55), .78), day)
+        val silk = mix(mix(p.back, p.foam, .35), mix(p.light, p.cream, .32), day)
+        val warm = mix(mix(p.light, p.cream, .40), mix(p.gold, p.cream, .62), day)
+        val beam = s.beam * (1 - rain * .72)
+
+        // Pin the waterline. A long swell travels towards us, short wind waves ride it.
+        // The bed and its dither stay put. Displace the mirror, not the entire scanline.
+        pixels.copyInto(pixels, 154 * W, 153 * W, 154 * W)
+        for (j in 1..74) {
             val y = j + 154
-            val swell = sin(j * 1.7 + t * 1.6) * (.45 + j * .041) + sin(j * 3.2 + t * .83) * 1.25
-            val from = 153 - r(j * .87 + swell * .6).coerceAtLeast(0)
-            val offset = r(swell)
-            val shimmer = s.beam * (1 - j * .005)
-            val ribbon = 2 + j * .18
+            val roll = sin(j * .55 - t * 1.8)
+            val chop = sin(j * 1.37 - t * 2.32)
+            val reach = min(1.0, j / 9.0)
+            val swell = reach * (roll * (.8 + j * .026) + chop * (.42 + rain * .62))
+            val offset = swell.roundToInt()
             val bankWidth = 35 - j * .53 + 4 * sin(j * .8)
             val bankDepth = .2 + .18 * sin(j * .4)
+            val shimmer = beam * (1 - j * .005) * min(1.0, j * .4)
+            val ribbon = (2 + j * .18) * (.80 + day * .20)
+            val axis = s.x + offset + (roll * ribbon * .23).roundToInt()
+            val halo = ribbon * 1.8 + 4
+            val patch = 7 + j / 14
+            var left = -(j * 3 % patch)
             var cursor = y * W
-            for (x in 0 until W) {
-                val i = x + offset
-                val bank = min(i, W - i) < bankWidth
-                val wave = dice((i + j % 5 * 2) / 7, j)
-                val edgeShift = shiftA[i + 16 + j * 6] + shiftB[i + 270 - j * 3] + wave * 4
-                val centre = 1 - abs(i - s.x) / 140.0
-                val reflection = pixels[from * W + i.coerceIn(0, 239)]
-                val ink =
-                    when {
-                        j < 2 || j < 38 && wave < .79 - j * .02 && !cut(x, y, (j - 8) * .023) ->
-                            reflection
-                        bank -> if (cut(x, y, bankDepth)) p.depth else shadow
-                        j < 26 ->
-                            if (cut(x, y, (j + edgeShift - 8) * .033 + centre * .28)) surf else base
-                        else ->
-                            if (j > 45 + edgeShift) {
-                                if (cut(x, y, (j - edgeShift - 45) * .048 + wave * .28)) p.depth
-                                else base
-                            } else if (
-                                cut(x, y, (j - edgeShift - 20) * .046 + wave * .23 - centre * .19)
-                            )
-                                base
-                            else surf
+            while (left < W) {
+                // One facet, one sample phase: neighbouring reflections turn at different times.
+                val wave = dice(left, j)
+                val mirror = j < 2 || j < 38 && wave < .79 - j * .02
+                val tilt = (wave - .5) * reach
+                val dx = if (mirror) (swell + tilt * (1 + chop * (.65 + rain))).roundToInt() else 0
+                val row = if (mirror)
+                    153 - (j * .89 + reach * roll * .55 + tilt * (1.6 + .8 * chop)).roundToInt()
+                else 0
+                val end = min(left + patch, W)
+                for (x in max(0, left) until end) {
+                    val edge = shiftA[x + 16 + j * 6] + shiftB[x + 270 - j * 3] + wave * 4
+                    val centre = 1 - abs(x - diffuseX) / 140.0
+                    val ink = when {
+                        mirror && !cut(x, y, (j - 8) * .023) ->
+                            pixels[row * W + (x - dx).coerceIn(0, W - 1)]
+                        min(x, W - 1 - x) < bankWidth -> if (cut(x, y, bankDepth)) p.depth else p.shade
+                        j < 26 -> if (cut(x, y, (j + edge - 8) * .033 + centre * .28)) surf else base
+                        j > 45 + edge -> if (cut(x, y, (j - edge - 45) * .048 + wave * .28)) p.depth else base
+                        cut(x, y, (j - edge - 20) * .046 + wave * .23 - centre * .19) -> base
+                        else -> surf
                     }
-                pixels[cursor] = ink
-                val dist = abs(i - s.x)
-                if (
-                    dist < ribbon * 2 + 5 &&
-                        cut(x, y, (1 - dist / (ribbon * 2 + 5)) * .66 * shimmer)
-                )
-                    pixels[cursor] = silk
-                cursor++
+                    val dist = abs(x - axis)
+                    pixels[cursor++] = if (dist < halo &&
+                        cut(x - axis, y, (1 - dist / halo) * .46 * shimmer)) silk else ink
+                }
+                left += patch
             }
+            if (j < 3) continue
             for (i in 0..10) {
-                val x = f(dice(i + 19, j) * 268) - 14 + offset
-                val wide = f(2 + dice(i, j + 76) * (2 + j * .14))
-                if (dice(j, i) < .52)
-                    rect(
-                        x,
-                        y,
-                        wide,
-                        1,
-                        when {
-                            x < 22 || x > 215 -> shadow
-                            i % 4 == 0 -> silk
-                            i % 3 == 0 -> p.depth
-                            else -> base
-                        },
-                    )
+                if (dice(j, i) >= .52) continue
+                val x = (dice(i + 19, j) * 268).toInt() - 14 + offset
+                val width = (2 + dice(i, j + 76) * (2 + j * .14) + roll).toInt()
+                val ink = when {
+                    x < 22 || x > 215 -> p.shade
+                    i % 4 == 0 -> silk
+                    i % 3 == 0 -> p.depth
+                    else -> base
+                }
+                lakeStroke(x, y, width, ink)
             }
-            if (shimmer > .03) {
-                val span = ribbon * (.8 + dice(j, 54) * .93)
-                val at = s.x + offset + r(sin(j * .6 + t) * ribbon * .45)
-                for (i in 0..3) {
-                    val a = sin(t * (1.15 + i * .26) + j * 4 + i * 19)
-                    val w = r(span * (.54 + a * .35) * shimmer)
-                    if (a > -.75 && w > 0)
-                        rect(
-                            at + r((dice(j, i) - .5) * span * 1.9) - w / 2,
-                            y,
-                            w,
-                            1,
-                            if (i == 0) glow else if (i == 1 && !s.night) warm else p.cream,
-                        )
+            if (shimmer <= .03) continue
+            // Broken path of light: warm facets and smaller sharp glints pinch to a pixel.
+            val span = ribbon * (.8 + dice(j, 54) * .93)
+            for (i in 0..1) {
+                val crest = .5 + .5 * sin(j * 1.27 - t * (2.1 + i * .42) + i * 4 + dice(j, 31))
+                val width = (span * crest * shimmer * (if (i == 0) 1.12 else .59)).roundToInt()
+                if (width == 0) continue
+                val x = axis + ((dice(j, i) - .5) * span * 1.65).roundToInt()
+                lakeStroke(x - width / 2, y, width, if (i == 0) warm else p.cream)
+            }
+        }
+    }
+
+    private fun lakeRain(v: Scene, p: Palette) {
+        if (v.rain <= 0.0) return
+        val tail = mix(p.foam, p.far, .36)
+        val count = ceil(clamp(v.rain) * 103).toInt()
+        for (i in 0 until count) {
+            // Terminal speed, three perspective planes. The whole cycle is indexed by
+            // scene seconds, so even a skipped contact frame leaves the right ring.
+            val plane = (i + 1) % 3
+            val top = 158 + 19 * plane
+            val speed = 102.0 + 25 * plane
+            val flight = (top + 18 - 54) / speed
+            val life = .28 + plane * .055
+            val period = flight + life
+            val clock = v.time + dice(i, 91) * period
+            val cycle = floor(clock / period).toInt()
+            val age = clock - cycle * period - flight
+            val x = (dice(i + 47, cycle + 278) * 270).toInt() - 30
+            val y = top + (dice(i, cycle + 20) * 19).toInt()
+            if (age < 0) {
+                // Sample backwards from the impact; the streak follows the very same slope.
+                val distance = -age * speed
+                val head = y - ceil(distance).toInt()
+                for (k in 0..2 + plane) {
+                    val yy = head - k
+                    if (yy < 54) break
+                    val xx = x + ((distance + k) * .2).roundToInt()
+                    if (xx !in 0 until W) continue
+                    val at = yy * W + xx
+                    if (yy < 154 && leaves[at] != 0) continue
+                    pixels[at] = when {
+                        k >= 2 -> tail
+                        plane == 0 || k == 1 -> p.foam
+                        else -> p.light
+                    }
+                }
+            } else if (x in 0 until W) {
+                val u = age / life
+                if (u < .16) {
+                    lakeStroke(x - 1, y, 3, p.depth)
+                    lakeStroke(x, y, 1, p.light)
+                    continue
+                }
+                val radius = max(1, (u * (3 + plane)).roundToInt())
+                val ink = if (plane > 0 && u < .58) p.light else p.foam
+                lakeStroke(x - radius, y, 1, ink)
+                lakeStroke(x + radius, y, 1, ink)
+                if (radius > 1 && u < .77) {
+                    lakeStroke(x - radius + 1, y - 1, 2 * radius - 1, p.depth)
+                    lakeStroke(x - radius + 1, y + 1, 2 * radius - 1, p.foam)
                 }
             }
         }
     }
 
-    private fun reeds(v: Scene, p: Palette) {
-        for (x in 0 until W) {
-            val a = min(x, 239 - x)
-            val y = r(223 - 21 * exp(-a / 25.0) + sin(x * .08) * 2 + dice(x, 912) * 2)
-            rect(x, y, 1, H - y, p.ink)
-            if (a > 63 && dice(x, 1) < .76) continue
-            val h = r((.2 + dice(x, 33)) * (2 + 19 * exp(-a / 36.0)))
-            val l = r((dice(x, 81) - .5) * h * .85 + sin(v.time * 2 + x / 17.0) * h * .18)
-            line(x, y, x + l, y - h, p.ink)
-            if (a < 41 && x % 5 == 1) {
-                rect(x + l - 1, y - h - 4, 2, 6, p.ink)
-                dot(x + l - 1, y - h - 4, p.mid)
+    private fun lakeTouches(t: Double, p: Palette, day: Double) {
+        for (i in ripples.indices) {
+            val hit = ripples[i]
+            val age = t - hit.t
+            if (age !in 0.0..1.85) continue
+            val x = hit.x.roundToInt().coerceAtMost(W - 1)
+            val y = hit.y.roundToInt().coerceAtMost(221)
+            val depth = (y - 154) / 67.0
+            val scale = .78 + depth * .48
+            // The two weaker echoes trail the first wave. Open the back and front
+            // arcs as they lose energy; sample each column only once per side.
+            for (j in 0..2) {
+                val a = age - j * .22
+                if (a !in 0.0..1.4) continue
+                val u = a / 1.4
+                val radius = 1 + ((20.5 - 2.2 * a) * a * scale).roundToInt()
+                val gap = (radius * (u * u + j * .12)).roundToInt()
+                val crest = if (j == 0) p.light else if (j == 1) p.foam else p.water
+                val trough = if (j > 0) p.water else mix(p.water, p.depth, day)
+                for (dx in gap..radius) {
+                    val dy = (sqrt((radius * radius - dx * dx).toDouble()) * (.18 + .12 * depth)).roundToInt()
+                    for (side in -1..1 step 2) {
+                        if (dx == 0 && side < 0) continue
+                        val col = x + side * dx
+                        if (col !in 0 until W) continue
+                        if (dy > 0 && y - dy >= 154) pixels[(y - dy) * W + col] = trough
+                        if (y + dy > 228) continue
+                        val at = (y + dy) * W + col
+                        // Carry a sliver of the actual reflection outwards with the front lip.
+                        if (j == 0 && dy > 0 && y + dy < 228) pixels[at + W] = pixels[at]
+                        pixels[at] = crest
+                    }
+                }
             }
-            if (a < 56 && x % 3 == 0) line(x, y + 1, x - l, y - r(h * .6), p.shade)
+            // Rebound: a single bead rises above the pit and falls back in 0.30 s.
+            if (age < .30) {
+                val rise = ((60 + 30 * depth) * age * (.30 - age)).roundToInt()
+                lakeStroke(x - 1, y, 3, p.depth)
+                lakeStroke(x, y - rise, 1, p.light)
+            }
+        }
+    }
+
+    private val reedRoot = IntArray(W) { x ->
+        r(223 - 21 * exp(-min(x, 239 - x) / 25.0) + sin(x * .08) * 2 + dice(x, 912) * 2)
+    }
+    private val reedLength = IntArray(W) { x ->
+        val a = min(x, 239 - x)
+        if (a > 63 && dice(x) < .76) 0 else r((.2 + dice(x, 33)) * (2 + 19 * exp(-a / 36.0)))
+    }
+    private val reedRest = DoubleArray(W) { (dice(it, 81) - .5) * .70 }
+
+    private fun reedPixel(x: Int, y: Int, color: Int) {
+        if (x !in 0 until W) return
+        val i = y * W + x
+        leaves[i] = color
+        pixels[i] = color
+    }
+
+    private fun reedBlade(x: Int, y: Int, h: Int, rest: Double, pull: Double, ink: Int, ear: Int) {
+        // Integrate unit segments. The root stays planted, the free end
+        // yields most, and the seed head continues along the last tangent.
+        var u = x + .5
+        var v = y + .5
+        val n = if (ear == 0) h else h + 4
+        for (i in 1..n) {
+            val dx = (rest + pull * min(i, h) / h).coerceIn(-.94, .94)
+            u += dx
+            v -= sqrt(1 - dx * dx)
+            val xx = floor(u).toInt()
+            val yy = v.toInt()
+            reedPixel(xx, yy, ink)
+            if (ear != 0 && i >= h) reedPixel(xx - 1, yy, if (i == n) ear else ink)
+        }
+    }
+
+    private fun reeds(v: Scene, p: Palette) {
+        // The lower mask is refreshed even on a skyline hit. One write path
+        // for art and coverage, so crossed stems and gaps match exactly.
+        leaves.fill(0, W * 154)
+        for (x in 0 until W) {
+            val y = reedRoot[x]
+            for (j in y until H) reedPixel(x, j, p.ink)
+        }
+        for (x in 0 until W) {
+            val h = reedLength[x]
+            if (h == 0) continue
+            val a = min(x, 239 - x)
+            val y = reedRoot[x]
+            val t = v.time - (239 - x) * .00835
+            val pull = .26 * groveWind(t, v.rain) + .04 * sin(t * 3.7 + x * .21)
+            val ear = if (a < 41 && x % 5 == 1) p.mid else 0
+            reedBlade(x, y, h, reedRest[x], pull, p.ink, ear)
+            if (a < 56 && x % 3 == 0)
+                reedBlade(x, y, (h * 3 + 2) / 5, -reedRest[x], pull * .8, p.shade, 0)
         }
     }
 
@@ -762,46 +1139,22 @@ class Lake {
         val p = hues
         val s = sun
         water(v, p, s)
-        for (i in ripples.size - 1 downTo 0) {
-            val ripple = ripples[i]
-            val age = v.time - ripple.t
-            if (age > 1.85) {
-                ripples.removeAt(i)
-                continue
-            }
-            for (j in 0 until 3) {
-                val a = age - j * .22
-                if (a < 0 || a > 1.4) continue
-                for (k in 0 until 84) {
-                    if (dice(k, j) < a * .7) continue
-                    val angle = k * 2 * PI / 84
-                    dot(ripple.x + cos(angle) * a * 18, ripple.y + sin(angle) * a * 5, p.light)
-                }
-            }
-        }
+        lakeRain(v, p)
+        if (ripples.isNotEmpty()) lakeTouches(v.time, p, daylight(v))
         if (cast != null) {
             if (cast is Cast) cast.program?.scenery = this
             cast.draw(pixels, v, p, s.night)
             drape()
         }
-        var i = 0
-        while (i < v.rain * 103) {
-            val x = (dice(i, 5) * 270 + 270 - (v.time * 31) % 270) % 270 - 10
-            val y = 54 + (dice(i, 91) * 181 + v.time * (138 + i % 3 * 23)) % 181
-            line(x, y, x - 1, y + 3, if (i % 3 != 0) p.foam else p.light)
-            if (i % 4 == 0) {
-                val phase = (v.time * 2 + dice(i)) % 1
-                rect(dice(i, 23) * W, 156 + dice(i, 20) * 60, 1 + phase * 4, 1, p.light)
-            }
-            i++
-        }
+        // Surface effects stay behind the actors; reeds mask their near edge.
         reeds(v, p)
         return p
     }
 
     fun touch(x: Double, y: Double, t: Double) {
-        if (y >= 154 && y < 222) {
-            if (ripples.size > 6) ripples.removeAt(0)
+        if (x >= 0 && x < W && y >= 154 && y < 222 && t.isFinite()) {
+            // Retain at most seven inputs. Paint never mutates history on a late frame.
+            if (ripples.size >= 7) ripples.removeAt(0)
             ripples.add(Ripple(x, y, t))
         }
     }

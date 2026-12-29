@@ -174,6 +174,7 @@ class Lago : Activity() {
     }
 
     override fun onSaveInstanceState(out: Bundle) {
+        cancelScrub()
         super.onSaveInstanceState(out)
         out.putString("day", day.dateText)
         out.putInt("hour", hour)
@@ -446,6 +447,7 @@ class Lago : Activity() {
                 )
                     refresh()
                 status()
+                Updates.refresh()
                 handler.postDelayed(this, 15000)
             }
         }
@@ -457,6 +459,7 @@ class Lago : Activity() {
             cast.program?.returnVisit()
         val fresh = palette()
         if (colors.tone != fresh.tone || colors.dark != fresh.dark) repaint()
+        Updates.attach(applicationContext, onUpdates)
         if (
             needsRefresh ||
                 automatic &&
@@ -476,13 +479,15 @@ class Lago : Activity() {
 
     override fun onPause() {
         active = false
+        Updates.detach(onUpdates)
         art.suspendClock()
         pausedAt = SystemClock.elapsedRealtime()
         if (fetching) needsRefresh = true
         stopRequest()
         passage?.cancel()
         handler.removeCallbacks(tick)
-        journey?.end()
+        cancelScrub()
+        seek(hour.toDouble(), true)
         wheels.anim?.end()
         super.onPause()
     }
@@ -496,8 +501,14 @@ class Lago : Activity() {
         super.onDestroy()
     }
 
+    private fun cancelScrub() {
+        art.cancelPendingInputEvents()
+        chart.cancelPendingInputEvents()
+    }
+
     private fun seek(to: Double, exact: Boolean) {
         journey?.cancel()
+        journey = null
         val from = position
         fun frame(t: Double) {
             position = t
@@ -508,16 +519,22 @@ class Lago : Activity() {
             frame(to)
             return
         }
-        journey =
-            ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = (180 + 19 * abs(from - to)).toLong()
-                interpolator = android.view.animation.LinearInterpolator()
-                addUpdateListener {
-                    val f = it.animatedFraction.toDouble()
-                    frame(from + (to - from) * f * f * (3 - 2 * f))
-                }
-                start()
+        val path = ValueAnimator.ofFloat(0f, 1f)
+        journey = path
+        path.apply {
+            duration = (180 + 19 * abs(from - to)).toLong()
+            interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener {
+                val f = it.animatedFraction.toDouble()
+                frame(from + (to - from) * f * f * (3 - 2 * f))
             }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (journey === animation) journey = null
+                }
+            })
+            start()
+        }
     }
 
     fun pick(to: Double, exact: Boolean, now: Boolean = false) {
@@ -643,6 +660,13 @@ class Lago : Activity() {
     private lateinit var warning: TextView
     private lateinit var source: TextView
     private lateinit var refreshBtn: Symbol
+    private lateinit var settingsButton: Symbol
+    private var updateDot: Drawable? = null
+    private var releaseSection: ((ReleaseView?) -> Unit)? = null
+    private val onUpdates: (ReleaseView) -> Unit = {
+        showSignal(it.available)
+        releaseSection?.invoke(it)
+    }
     private lateinit var summaryView: LinearLayout
     private lateinit var log: LinearLayout
     private lateinit var chooser: LinearLayout
@@ -712,6 +736,13 @@ class Lago : Activity() {
             cornerRadius = dp(r).toFloat()
         }
 
+    private val buttonRole = object : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.className = Button::class.java.name
+        }
+    }
+
     private fun View.action(name: String? = null, run: () -> Unit) {
         if (name != null) contentDescription = name
         isFocusable = true
@@ -770,6 +801,15 @@ class Lago : Activity() {
 
                     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                         if (event.actionMasked == MotionEvent.ACTION_DOWN) passage?.cancel()
+                        // Cancel before Android can split pointers between lake and chart.
+                        if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN &&
+                            (art.tracking || chart.tracking)) {
+                            val cancel = MotionEvent.obtain(event)
+                            cancel.action = MotionEvent.ACTION_CANCEL
+                            try { super.dispatchTouchEvent(cancel) } finally { cancel.recycle() }
+                            cancelScrub()
+                            return true
+                        }
                         return super.dispatchTouchEvent(event)
                     }
                 }
@@ -901,7 +941,12 @@ class Lago : Activity() {
             glide(if (weekToggle.isSelected) 0 else weekOffset())
         }
 
-        heading.icon("Ajustes", col.text) { open("settings") }
+        settingsButton = heading.icon("Ajustes", col.text) {
+            Updates.search()
+            open("settings")
+        }
+        updateDot = null
+        showSignal(Updates.state?.available)
         log = list.put(row(true), MATCH, WRAP, 1f)
         val footer = list.put(row())
         source = footer.flex(text("", 13, col.secondary)).apply { action { open("source") } }
@@ -918,11 +963,8 @@ class Lago : Activity() {
             mask or WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
         )
         frame.requestApplyInsets()
-        scroll.setOnScrollChangeListener { _, _, y, _, prev ->
-            onPassage(y)
-            if (y >= art.bottom) art.suspendClock()
-            else if (prev >= art.bottom) art.update()
-        }
+        // LakeView observes its own visible rect, including the compact title offset.
+        scroll.setOnScrollChangeListener { _, _, y, _, _ -> onPassage(y) }
         background.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             onPassage(scroll.scrollY)
         }
@@ -1130,10 +1172,92 @@ class Lago : Activity() {
 
     private var panelScroll: ScrollView? = null
 
+    private fun showSignal(tag: String?) {
+        if (tag == null) {
+            updateDot?.let { settingsButton.overlay.remove(it) }
+            updateDot = null
+            settingsButton.contentDescription = "Ajustes"
+        } else {
+            if (updateDot == null) updateDot = releaseSignal().also { settingsButton.overlay.add(it) }
+            settingsButton.contentDescription = "Ajustes. Atualização disponível: $tag"
+        }
+    }
+
+    private fun updateControls(body: LinearLayout) {
+        val co = colors
+        body.put(text("Atualizações", 16, co.text, 665)).apply {
+            setPadding(0, dp(16), 0, dp(8))
+            isAccessibilityHeading = true
+        }
+        val auto = body.put(Switch(this)).apply {
+            text = "Busca automática"
+            typeface = readingFace
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, gridSize(14f))
+            setTextColor(co.text)
+            paint.isAntiAlias = false
+            paint.isSubpixelText = false
+            paint.hinting = Paint.HINTING_OFF
+            setSingleLine(false)
+            setLineSpacing(0f, 1.31f)
+            setPadding(0, dp(6), 0, dp(6))
+            minimumHeight = dp(48)
+            switchPadding = dp(8)
+            showText = false
+            thumbTintList = ColorStateList.valueOf(co.paper)
+            trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(co.accent, co.secondary))
+            setOnCheckedChangeListener { _, checked ->
+                if (Updates.state?.automatic == !checked) Updates.automatic(checked)
+            }
+        }
+        val manual = body.put(text("", 16, co.accent, 620)).apply {
+            accessibilityDelegate = buttonRole
+            action { Updates.search(manual = true) }
+        }
+        val report = body.put(text("", 15, co.text)).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        val release = body.put(text("", 16, co.accent, 620)).apply { accessibilityDelegate = buttonRole }
+        body.put(text("O GitHub vê o IP da conexão. A busca não envia sua localização.", 14, co.secondary))
+            .setPadding(0, dp(7), 0, dp(7))
+        releaseSection = { state ->
+            auto.isEnabled = state != null
+            auto.isChecked = state?.automatic == true
+            manual.isEnabled = state != null && state.status != ReleaseStatus.BAD_VERSION &&
+                !state.busy && state.retryAt == 0L
+            manual.setTextColor(if (manual.isEnabled) co.accent else co.secondary)
+            manual.text = state?.searchLabel() ?: "Buscar agora"
+            val message = state?.report() ?: "Lendo versão instalada…"
+            if (report.text.toString() != message) report.text = message
+            val tag = state?.available
+            release.visibility = if (tag == null) View.GONE else View.VISIBLE
+            if (tag != null) {
+                release.text = "Ver $tag no GitHub"
+                release.action {
+                    val url = Updates.link(tag)
+                    if (url == null) {
+                        Toast.makeText(this, "Confira a versão de novo.", Toast.LENGTH_SHORT).show()
+                    } else try {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                            .addCategory(Intent.CATEGORY_BROWSABLE))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(this, "Nenhum app para abrir o GitHub.", Toast.LENGTH_LONG).show()
+                    } catch (_: SecurityException) {
+                        Toast.makeText(this, "Não foi possível abrir o GitHub.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+        releaseSection?.invoke(Updates.state)
+    }
+
     private fun repaint() {
         val kind = panel
         val offset = panelScroll?.scrollY
+        cancelScrub()
         journey?.cancel()
+        journey = null
         position = hour.toDouble()
         layout(scroll.scrollY)
         if (kind.isNotEmpty()) open(kind, offset)
@@ -1141,6 +1265,7 @@ class Lago : Activity() {
 
     private fun open(kind: String, offset: Int? = null) {
         passage?.cancel()
+        releaseSection = null
         val previous = sheet
         val dialog = Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
         sheet = dialog
@@ -1333,6 +1458,7 @@ class Lago : Activity() {
                 }
                 link("Local da previsão") { open("location") }
                 link("Dados da previsão") { open("source") }
+                updateControls(body)
             }
             "location" -> {
                 note(
@@ -1410,6 +1536,7 @@ class Lago : Activity() {
         dialog.setOnDismissListener {
             if (sheet === dialog) {
                 sheet = null
+                releaseSection = null
                 panel = ""
                 panelScroll = null
                 art.update()
