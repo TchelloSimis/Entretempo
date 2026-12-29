@@ -61,9 +61,9 @@ class Lake {
         }
     }
 
-    private fun r(x: Number) = floor(x.toDouble() + .5).toInt()
+    private fun r(x: Double) = floor(x + .5).toInt()
 
-    private fun f(x: Number) = floor(x.toDouble()).toInt()
+    private fun f(x: Double) = floor(x).toInt()
 
     private fun clamp(x: Double) = max(0.0, min(1.0, x))
 
@@ -160,27 +160,41 @@ class Lake {
         )
     }
 
-    private fun rect(x: Number, y: Number, w: Number, h: Number, k: Int) {
-        if (w.toDouble() <= 0 || h.toDouble() <= 0) return
-        val xx = r(x)
-        val yy = r(y)
-        val ww = r(w)
-        val hh = r(h)
-        for (j in max(0, yy) until min(H, yy + hh)) for (i in
-            max(0, xx) until min(W, xx + ww)) pixels[j * W + i] = k
+    // Keep pixel and scanline coordinates primitive. Most of the skyline is
+    // already on the integer grid; boxing every window made a scrub expensive.
+    private fun dot(x: Int, y: Int, k: Int) {
+        if (x in 0 until W && y in 0 until H) pixels[y * W + x] = k
     }
 
-    private fun dot(x: Number, y: Number, k: Int) = rect(x, y, 1, 1, k)
+    private fun dot(x: Double, y: Double, k: Int) = dot(r(x), r(y), k)
 
-    private fun line(x: Number, y: Number, X: Number, Y: Number, k: Int, w: Int = 1) {
-        val a = x.toDouble()
-        val b = y.toDouble()
-        val dx = X.toDouble() - a
-        val dy = Y.toDouble() - b
+    private fun rect(x: Int, y: Int, w: Int, h: Int, k: Int) {
+        val left = max(0, x)
+        val right = min(W, x + w)
+        if (right <= left) return
+        for (j in max(0, y) until min(H, y + h)) {
+            val start = j * W
+            for (i in start + left until start + right) pixels[i] = k
+        }
+    }
+
+    private fun rect(x: Int, y: Int, w: Double, h: Int, k: Int) = rect(x, y, r(w), h, k)
+
+    private fun rect(x: Double, y: Double, w: Double, h: Int, k: Int) =
+        rect(r(x), r(y), r(w), h, k)
+
+    private fun line(x: Int, y: Int, X: Int, Y: Int, k: Int, w: Int = 1) =
+        line(x.toDouble(), y.toDouble(), X.toDouble(), Y.toDouble(), k, w)
+
+    private fun line(x: Double, y: Double, X: Double, Y: Double, k: Int, w: Int = 1) {
+        val dx = X - x
+        val dy = Y - y
         val n = max(1.0, max(abs(dx), abs(dy)))
         var j = 0
         while (j <= n) {
-            rect(a + dx * j / n, b + dy * j / n, w, w, k)
+            val xx = r(x + dx * j / n)
+            val yy = r(y + dy * j / n)
+            if (w == 1) dot(xx, yy, k) else rect(xx, yy, w, w, k)
             j++
         }
     }
